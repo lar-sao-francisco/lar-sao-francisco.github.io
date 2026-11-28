@@ -3909,16 +3909,17 @@ function lerTurnoSemCriar(personId, date){
 function fmtNumPt(v){ return String(Math.round(v * 10) / 10).replace(".", ","); }
 // ---------- EQUIPA DO DIA (página inicial) ----------
 // Cartão só de leitura: quem trabalha num dia, numa linha das horas, com uma tira da semana.
-// Só o veem o Luís, a enfermeira principal (Cátia) e a Lúcia. Não grava nada.
+// Veem-no todos os enfermeiros da escala (também em vista enfermeiro), a Lúcia e a Enf. Alexandrina.
+// A contabilista não o vê. Não grava nada.
 // Quem não é gestor só vê as linhas já publicadas (mesma regra do Horário: diaPublicado).
 const EQD_LUCIA_ID = "s1783602985327";
+const EQD_ALEXANDRINA_ID = "s1783602965465";
 let eqdDate = null;
 function podeVerEquipaDia(){
   if(!authNurseId) return false;
-  if(vistaEnfermeiro) return false;
-  if(authNurseId === OWNER_ID || authNurseId === EQD_LUCIA_ID) return true;
-  const p = getPrincipal();
-  return !!(p && p.id === authNurseId);
+  if(authNurseId === OWNER_ID || authNurseId === EQD_LUCIA_ID || authNurseId === EQD_ALEXANDRINA_ID) return true;
+  const eu = staffById(authNurseId);
+  return !!(eu && isSchedulableTipo(eu.tipo));
 }
 function eqdFmtH(h){
   const hh = Math.floor(h), mm = Math.round((h - hh) * 60);
