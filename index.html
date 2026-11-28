@@ -922,6 +922,10 @@
       </div>
       <button class="btn btn-primary" id="nurseGuardarBtn" style="margin-top:16px;">Guardar disponibilidade</button>
     </div>
+    <div class="panel no-print" id="dispAudPanel" style="display:none;">
+      <h2>Alterações feitas pela gestão em dias trancados</h2>
+      <div id="dispAudWrap"></div>
+    </div>
   </div>
   <!-- SECTION: DISPONIBILIDADES DA EQUIPA (gestão) -->
   <div id="section-dispequipa" class="section" style="display:none;">
@@ -944,6 +948,10 @@
       <div id="teamAvailabilityList"></div>
       <p class="note">Isto é o que cada recibo verde marcou como disponível na vista "Disponibilidades", para o mês em exibição. Usa as setas no topo para mudar de mês. Já se aplica automaticamente à grelha do Horário. Na impressão, cada pessoa sai numa página própria, já com o campo de Obs e a assinatura da direção.</p>
       <div class="print-doc-footer">Lar de São Francisco — Horário de Enfermagem · documento gerado em <span id="printGenTimeDisp"></span></div>
+    </div>
+    <div class="panel no-print" id="dispAudEquipaPanel" style="display:none;">
+      <h2>Alterações em dias trancados — <span id="dispAudEquipaMes"></span></h2>
+      <div id="dispAudEquipaWrap"></div>
     </div>
   </div>
   <!-- SECTION: RELATORIOS -->
@@ -1133,6 +1141,7 @@ let state = {
   removedHolidays: {}, // auto-calculated holidays the manager chose to hide: { "YYYY-MM-DD": true }
   notifSeen: {},
   availabilityDrafts: {}, // rascunhos das disponibilidades por guardar ("<quem edita>|<de quem>")
+  dispAuditoria: [], // alterações do Luís a disponibilidades de colegas em dias trancados (com motivo)
   shiftSwaps: [], // registo de trocas de turno em dias já trancados (ver TROCAS DE TURNO)
   availabilityRemovals: [], // avisos ao fundador: turnos removidos porque o colega retirou a disponibilidade
   payRates: { efetivoMensal:1400, rvHora:15, rvFds:18, gestorHora:22, gestorFds:25 },
@@ -1406,6 +1415,7 @@ function applyLoadedState(raw){
       if(!parsed.notifSeen) parsed.notifSeen = {};
       if(!Array.isArray(parsed.availabilityRemovals)) parsed.availabilityRemovals = [];
       if(!Array.isArray(parsed.shiftSwaps)) parsed.shiftSwaps = [];
+      if(!Array.isArray(parsed.dispAuditoria)) parsed.dispAuditoria = [];
       if(!parsed.availabilityDrafts || typeof parsed.availabilityDrafts !== "object") parsed.availabilityDrafts = {};
       if(!parsed.payRates) parsed.payRates = { efetivoMensal:1400, rvHora:15, rvFds:18, gestorHora:22, gestorFds:25 };
       if(parsed.holidays){
@@ -4873,6 +4883,7 @@ function renderAvailabilityPanel(){
   renderAvailabilityInto(document.getElementById("availabilityList"));
 }
 function renderTeamAvailability(){
+  renderDispAuditoria();
   const label = state.monthStart.toLocaleDateString("pt-PT", {month:"long", year:"numeric"});
   updateMonthLabel();
   document.getElementById("teamDispMonthLabel").textContent = label;
@@ -5822,6 +5833,62 @@ document.getElementById("changePinBtn").addEventListener("click", async ()=>{
     errEl.textContent = "Erro de ligação. Tenta outra vez.";
   }
 });
+// ---------- REGISTO DE ALTERAÇÕES EM DIAS TRANCADOS (disponibilidades) ----------
+// Quando o Luís altera disponibilidades de um colega em dias já trancados, tem de indicar o
+// motivo. Fica registado (não se edita nem apaga na app):
+// state.dispAuditoria = [{ id, pid, por, porNome, quando, motivo, dias:[{ iso, antes:[...], depois:[...] }] }]
+// Veem: o Luís e a Cátia (todos), e cada colega (só os registos dele).
+function dispAudLista(){ return Array.isArray(state.dispAuditoria) ? state.dispAuditoria : []; }
+function dispCodigos(obj){ return Object.keys(obj || {}).filter(c=> obj[c]).sort(); }
+function podeVerDispAudEquipa(){
+  if(vistaEnfermeiro) return false;
+  if(donoAtivo()) return true;
+  const p = getPrincipal();
+  return !!(p && p.id === authNurseId);
+}
+function dispAudDoMes(lista){
+  const pre = monthPrefix(state.monthStart);
+  return lista.filter(r=> (r.dias || []).some(d=> String(d.iso).indexOf(pre) === 0))
+              .slice().sort((a,b)=> a.quando < b.quando ? 1 : -1);
+}
+function dispAudHtml(regs, mostrarNome){
+  if(!regs.length) return '<p class="note">Sem alterações registadas neste mês.</p>';
+  const fmtQ = q=>{ const d = new Date(q); return isNaN(d) ? "—" : d.toLocaleDateString("pt-PT",{day:"2-digit",month:"2-digit",year:"numeric"}) + " às " + d.toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"}); };
+  const fmtC = arr => arr && arr.length ? arr.map(esc).join(", ") : "sem disponibilidade";
+  return '<div class="tr-lista">' + regs.map(r=>{
+    const alvo = staffById(r.pid);
+    const dias = (r.dias || []).map(d=>{
+      const dt = new Date(d.iso + "T00:00:00");
+      return esc(isNaN(dt) ? d.iso : dt.toLocaleDateString("pt-PT",{weekday:"short", day:"2-digit", month:"2-digit"})) + ": " + fmtC(d.antes) + " → " + fmtC(d.depois);
+    }).join("<br>");
+    return '<div class="tr-row"><div class="tr-top">' +
+      (mostrarNome ? '<strong>' + esc(alvo ? alvo.nome : r.pid) + '</strong>' : '') +
+      '<span class="tr-ante">' + esc(fmtQ(r.quando)) + ' · por ' + esc(r.porNome || "—") + '</span></div>' +
+      '<div class="tr-mot"><strong>Motivo:</strong> ' + esc(r.motivo || "—") + '</div>' +
+      '<div class="tr-mot">' + dias + '</div></div>';
+  }).join("") + '</div>';
+}
+function renderDispAuditoria(){
+  const painel = document.getElementById("dispAudPanel");
+  if(painel){
+    const regs = nursePersonId ? dispAudDoMes(dispAudLista().filter(r=> r.pid === nursePersonId)) : [];
+    // o colega só vê os seus; o Luís vê os da pessoa escolhida. Só aparece quando há registos.
+    const podeVer = nursePersonId && (nursePersonId === authNurseId || donoAtivo());
+    if(podeVer && regs.length){
+      painel.style.display = "";
+      document.getElementById("dispAudWrap").innerHTML = dispAudHtml(regs, false);
+    } else painel.style.display = "none";
+  }
+  const pe = document.getElementById("dispAudEquipaPanel");
+  if(pe){
+    if(!podeVerDispAudEquipa()){ pe.style.display = "none"; }
+    else {
+      pe.style.display = "";
+      document.getElementById("dispAudEquipaMes").textContent = state.monthStart.toLocaleDateString("pt-PT",{month:"long", year:"numeric"});
+      document.getElementById("dispAudEquipaWrap").innerHTML = dispAudHtml(dispAudDoMes(dispAudLista()), true);
+    }
+  }
+}
 function renderNurseView(){
   updateMonthLabel();
   const person = staffById(authNurseId);
@@ -5859,6 +5926,7 @@ function renderNurseView(){
   document.getElementById("nurseCalendarWrap").style.display = "none";
 }
 function renderNurseCalendar(){
+  renderDispAuditoria();
   const headEl = document.getElementById("nurseCalendarHead");
   headEl.innerHTML = "";
   DAYS_SHORT.forEach(d=>{
@@ -5992,6 +6060,24 @@ document.getElementById("nurseGuardarBtn").addEventListener("click", ()=>{
   const eDono = authNurseId === OWNER_ID;
   const removidos = [];
   const dias = new Set(Object.keys(antes).concat(Object.keys(nurseDraft)));
+  // Luís a alterar disponibilidades de um colega em dias trancados: motivo obrigatório + registo.
+  let audDias = [];
+  if(eDono && nursePersonId !== OWNER_ID){
+    Array.from(dias).sort().forEach(iso=>{
+      if(!diaPublicado(pessoaDisp, iso)) return;
+      const a = dispCodigos(antes[iso]), d = dispCodigos(nurseDraft[iso]);
+      if(a.join(",") !== d.join(",")) audDias.push({ iso: iso, antes: a, depois: d });
+    });
+  }
+  let audMotivo = "";
+  if(audDias.length){
+    while(true){
+      const r = prompt("Estás a alterar " + audDias.length + " dia(s) já trancado(s) de " + (pessoaDisp ? pessoaDisp.nome : "") +
+                       ".\n\nIndica o motivo (obrigatório). Fica registado e visível para a Cátia e para a própria pessoa.");
+      if(r === null) return; // cancelou: nada é gravado, continua em edição
+      if(r.trim()){ audMotivo = r.trim(); break; }
+    }
+  }
   dias.forEach(iso=>{
     if(diaPublicado(pessoaDisp, iso)){
       // Dia trancado: os colegas não alteram nada; a escala também não mexe.
@@ -6015,6 +6101,15 @@ document.getElementById("nurseGuardarBtn").addEventListener("click", ()=>{
     if(!Array.isArray(state.availabilityRemovals)) state.availabilityRemovals = [];
     const ts = new Date().toISOString();
     removidos.forEach(r=> state.availabilityRemovals.push({ pid: nursePersonId, iso: r.iso, code: r.code, ts: ts }));
+  }
+  if(audDias.length){
+    if(!Array.isArray(state.dispAuditoria)) state.dispAuditoria = [];
+    const eu = staffById(authNurseId);
+    state.dispAuditoria.push({
+      id: "da" + Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+      pid: nursePersonId, por: authNurseId, porNome: eu ? eu.nome : "",
+      quando: new Date().toISOString(), motivo: audMotivo, dias: audDias
+    });
   }
   state.availabilityRequests[nursePersonId] = nurseDraft;
   apagarRascunhoDisp(nursePersonId);
