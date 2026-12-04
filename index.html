@@ -732,7 +732,7 @@
     🔓 <span id="gestorBadgeName"></span> — acesso de gestão ativo — <span id="gestorLogoutLink" style="text-decoration:underline; cursor:pointer;">sair</span>
   </div>
   <div id="vistaToggle" class="sans vista-toggle" style="display:none;" role="group" aria-label="Vista">
-    <button type="button" data-vista="gestor">Vista gestor</button><button type="button" data-vista="enfermeiro">Vista enfermeiro</button>
+    <button type="button" data-vista="gestor">Vista gestor</button><button type="button" data-vista="enfermeiro">Vista enfermeiro</button><button type="button" data-vista="contabilidade" style="display:none;">Vista contabilidade</button>
   </div>
   <div id="nurseBadge" class="sans" style="display:none; font-size:12.5px; color:var(--sage-deep); margin-bottom:6px;">
     👤 <span id="nurseBadgeName"></span> — <span id="nurseBadgeLogoutLink" style="text-decoration:underline; cursor:pointer;">sair</span>
@@ -1248,7 +1248,21 @@ const OWNER_ID = "s7"; // Luis — conta fundadora, protegida
 // próprios dados). Não fica guardada: ao entrar, começa sempre em vista gestor. Na vista
 // enfermeiro authRole fica a null e donoAtivo() a false. Mais ninguém vê o botão.
 let vistaEnfermeiro = false;
-function donoAtivo(){ return authNurseId === OWNER_ID && !vistaEnfermeiro; }
+// Vista contabilidade (4/12/2026): só o Luís. A app mostra exatamente o que a conta da
+// contabilista vê e permite usá-la como ela — os dados lidos/gravados continuam a ser os da
+// sessão do Luís (o servidor já lhe dá tudo). Não fica guardada: ao entrar, começa em vista gestor.
+// Os registos de autoria (alterações, notas, trocas, auditoria) continuam com o nome do Luís.
+let vistaContab = false;
+const CTB_ID_PADRAO = "s9";
+function idContabilista(){
+  const lista = (state && state.staff) || [];
+  const c = lista.find(p=> p.id === CTB_ID_PADRAO) || lista.find(p=> p.canEditContab && !p.isManager);
+  return c ? c.id : null;
+}
+// Quem a app "é" para decidir o que mostrar: na vista contabilidade, a contabilista.
+function idVista(){ return (vistaContab && idContabilista()) || authNurseId; }
+function vistaAlternativa(){ return vistaEnfermeiro || vistaContab; }
+function donoAtivo(){ return authNurseId === OWNER_ID && !vistaEnfermeiro && !vistaContab; }
 let dataRev = "0";
 let loadFailed = false;
 let authToken = null;
@@ -1576,9 +1590,9 @@ function diaPublicado(person, iso){
 }
 function podeTrancarRV(){ return donoAtivo(); }
 function podeTrancarPrincipal(){
-  if(vistaEnfermeiro) return false;
+  if(vistaAlternativa()) return false;
   if(authNurseId === OWNER_ID) return true;
-  const eu = staffById(authNurseId);
+  const eu = staffById(idVista());
   return !!eu && (eu.principal === true || eu.canLockPrincipal === true);
 }
 // Alterna o cadeado de uma semana inteira. qual: "rv" | "principal".
@@ -1794,7 +1808,7 @@ function populateAppLoginSelect(){
 }
 function enterApp(){
   ultimaAtividade = Date.now();
-  const person = staffById(authNurseId);
+  const person = staffById(idVista());
   document.getElementById("appLoginGate").style.display = "none";
   document.getElementById("homeMenu").style.display = "grid";
   document.getElementById("logoutSmallBar").style.display = "";
@@ -1810,7 +1824,9 @@ function enterApp(){
   if(authRole==="gestor" && person) document.getElementById("gestorBadgeName").textContent = person.nome + (person.id===OWNER_ID ? " 👑" : "");
   if(authRole!=="gestor" && person){
     document.getElementById("nurseBadge").style.display = "";
-    document.getElementById("nurseBadgeName").textContent = person.nome;
+    document.getElementById("nurseBadgeName").textContent = vistaContab
+      ? (staffById(authNurseId) || {}).nome + " — vista contabilidade (como " + person.nome + ")"
+      : person.nome;
   } else {
     document.getElementById("nurseBadge").style.display = "none";
   }
@@ -1827,7 +1843,7 @@ function enterApp(){
 // Quem marca disponibilidades E vê as da equipa (na prática, o Luís em vista gestor) tem um só
 // cartão "Disponibilidades", com dois separadores dentro: Marcar disponibilidades / Da equipa.
 function temDuasDisponibilidades(){
-  const p = staffById(authNurseId);
+  const p = staffById(idVista());
   return !!(p && isRvLike(p.tipo) && (authRole === "gestor" || p.canViewTeamDisp));
 }
 function atualizarSeparadoresDisp(){
@@ -1841,29 +1857,39 @@ function podeAlternarVista(){
   const p = getPrincipal();
   return !!(p && p.id === authNurseId && authFlags.isManager);
 }
+function vistaAtual(){ return vistaContab ? "contabilidade" : (vistaEnfermeiro ? "enfermeiro" : "gestor"); }
 function atualizarVistaToggle(){
   const box = document.getElementById("vistaToggle");
   if(!box) return;
   if(!podeAlternarVista()){ box.style.display = "none"; return; }
   box.style.display = "inline-flex";
-  box.querySelectorAll("button").forEach(b=> b.classList.toggle("on", (b.dataset.vista === "enfermeiro") === vistaEnfermeiro));
+  const atual = vistaAtual();
+  box.querySelectorAll("button").forEach(b=>{
+    // Vista contabilidade: só o Luís, e só se existir a conta da contabilista
+    if(b.dataset.vista === "contabilidade") b.style.display = (authNurseId === OWNER_ID && idContabilista()) ? "" : "none";
+    b.classList.toggle("on", b.dataset.vista === atual);
+  });
 }
-function mudarVista(enfermeiro){
-  if(!podeAlternarVista() || enfermeiro === vistaEnfermeiro) return;
-  vistaEnfermeiro = enfermeiro;
-  authRole = (!enfermeiro && authFlags.isManager) ? "gestor" : null;
-  const eu = staffById(authNurseId);
+function mudarVista(modo){
+  if(!podeAlternarVista() || modo === vistaAtual()) return;
+  if(modo === "contabilidade" && !(authNurseId === OWNER_ID && idContabilista())) return;
+  vistaEnfermeiro = (modo === "enfermeiro");
+  vistaContab = (modo === "contabilidade");
+  authRole = (modo === "gestor" && authFlags.isManager) ? "gestor" : null;
+  const eu = staffById(idVista());
   nursePersonId = (eu && isRvLike(eu.tipo)) ? eu.id : null;   // nas disponibilidades, volta a ser o próprio (só recibos verdes)
   horarioFilterId = null;
   contabFilterId = null;
   eqdDate = null;
+  pontoCache = null;
   if(typeof fecharNotaDia === "function") fecharNotaDia();
   showSection(null);
   enterApp();
 }
-document.querySelectorAll("#vistaToggle button").forEach(b=> b.addEventListener("click", ()=> mudarVista(b.dataset.vista === "enfermeiro")));
+document.querySelectorAll("#vistaToggle button").forEach(b=> b.addEventListener("click", ()=> mudarVista(b.dataset.vista)));
 function logoutApp(){
   vistaEnfermeiro = false;
+  vistaContab = false;
   horarioFilterId = null;
   contabFilterId = null;
   authRole = null;
@@ -1912,6 +1938,7 @@ document.getElementById("appLoginBtn").addEventListener("click", async ()=>{
     authNurseId = r.personId;
     await fetchAndApplyState();
     vistaEnfermeiro = false;
+    vistaContab = false;
     authRole = authFlags.isManager ? "gestor" : null;
     const person = staffById(authNurseId);
     nursePersonId = (person && isRvLike(person.tipo)) ? person.id : null;
@@ -1936,7 +1963,7 @@ document.querySelectorAll("[data-back]").forEach(el=>{
 });
 document.getElementById("logoutSmallLink").addEventListener("click", logoutApp);
 function showSection(name){
-  const viewer = staffById(authNurseId);
+  const viewer = staffById(idVista());
   if(name === "dispequipa" && authRole !== "gestor" && !(viewer && viewer.canViewTeamDisp)){
     alert("Acesso restrito à gestão.");
     return;
@@ -2461,7 +2488,7 @@ function renderMyExceptions(){
   const panel = document.getElementById("myExcPanel");
   const body = document.getElementById("myExcBody");
   if(!panel || !body) return;
-  const eu = staffById(authNurseId);
+  const eu = staffById(idVista());
   if(authNurseId === OWNER_ID || !eu || eu.principal !== true){ panel.style.display = "none"; body.innerHTML = ""; return; }
   panel.style.display = "";
   body.innerHTML = "";
@@ -2841,7 +2868,7 @@ function renderContabilidade(){
 // horas do ponto e vê a estimativa de salário — sem o detalhe de turnos/horas por pessoa
 // que a vista de gestão mostra. Este dispatcher escolhe a vista certa consoante quem está a ver.
 function isContabAccountant(){
-  const viewer = staffById(authNurseId);
+  const viewer = staffById(idVista());
   return authRole !== "gestor" && !!(viewer && viewer.canEditContab);
 }
 function renderContabilidadeAny(){
@@ -3348,7 +3375,7 @@ async function renderBackupList(){
 // todos veem. Aparece como um "i" no cabeçalho do dia do Horário e no cartão da equipa.
 // Não sai na impressão (CSS @media print).
 function podeEscreverNotas(){
-  if(vistaEnfermeiro) return false;
+  if(vistaAlternativa()) return false;
   if(authNurseId === OWNER_ID) return true;
   const p = getPrincipal();
   return !!(p && p.id === authNurseId);
@@ -3459,7 +3486,7 @@ const TROCA_MOTIVOS = ["Doença", "Motivo pessoal", "Trabalho principal", "Condi
 function trocasLista(){ return Array.isArray(state.shiftSwaps) ? state.shiftSwaps : []; }
 function podeRegistarTrocas(){ return donoAtivo(); }
 function podeVerTrocas(){
-  if(vistaEnfermeiro) return false;
+  if(vistaAlternativa()) return false;
   if(donoAtivo()) return true;
   const p = getPrincipal();
   return !!(p && p.id === authNurseId);
@@ -3927,8 +3954,9 @@ const EQD_ALEXANDRINA_ID = "s1783602965465";
 let eqdDate = null;
 function podeVerEquipaDia(){
   if(!authNurseId) return false;
+  if(vistaContab) return false; // a contabilista não vê a Equipa do dia
   if(authNurseId === OWNER_ID || authNurseId === EQD_LUCIA_ID || authNurseId === EQD_ALEXANDRINA_ID) return true;
-  const eu = staffById(authNurseId);
+  const eu = staffById(idVista());
   return !!(eu && isSchedulableTipo(eu.tipo));
 }
 function eqdFmtH(h){
@@ -4132,7 +4160,7 @@ function estimativaMes(person, d){
 function renderMeuDinheiro(){
   const panel = document.getElementById("meuDinheiroPanel");
   if(!panel) return;
-  const eu = staffById(authNurseId);
+  const eu = staffById(idVista());
   if(!donoAtivo() || !eu){ panel.style.display = "none"; return; }
   panel.style.display = "";
   const meses = cstMesesJanela();
@@ -4188,7 +4216,7 @@ const PONTO_LIBS = {
   tessLang: "https://cdn.jsdelivr.net/npm/@tesseract.js-data/por/4.0.0_best_int"
 };
 function podeImportarPonto(){
-  const eu = staffById(authNurseId);
+  const eu = staffById(idVista());
   return !!(eu && eu.canImportPonto);
 }
 // Leitura da folha de picagem do Idonic (texto vindo do OCR).
@@ -4603,7 +4631,7 @@ function renderPontoComparacao(){
 // Colegas de recibos verdes (cada um vê só os seus dados). O Luís vê-a só na vista enfermeiro.
 // Só leitura — não grava nada no estado.
 function podeVerMinhaEst(){
-  const eu = staffById(authNurseId);
+  const eu = staffById(idVista());
   if(!eu || !isRvLike(eu.tipo)) return false;
   if(authNurseId === OWNER_ID) return vistaEnfermeiro;
   return true;
@@ -4643,7 +4671,7 @@ function mestPeriodo(d){
   return { de: new Date(d.getFullYear(), d.getMonth() - 1, 21), ate: new Date(d.getFullYear(), d.getMonth(), 20), prov: true, mk };
 }
 function renderMinhaEst(){
-  const eu = staffById(authNurseId);
+  const eu = staffById(idVista());
   if(!eu || !podeVerMinhaEst()) return;
   const fmtE = v => (v === null || v === undefined || isNaN(v)) ? "—" : v.toFixed(2).replace(".", ",") + " €";
   const fmtH = v => fmtNumPt(v) + " h";
@@ -4731,7 +4759,7 @@ function renderMinhaEst(){
 // ---------- ESTATISTICAS PESSOAIS (recibos verdes) ----------
 function renderMyStats(){
   const bar = document.getElementById("myStatsBar");
-  const person = staffById(authNurseId);
+  const person = staffById(idVista());
   if(!person || !isRvLike(person.tipo)){ bar.style.display = "none"; return; }
   const monthStart = state.monthStart;
   const nDays = daysInMonth(monthStart);
@@ -5212,7 +5240,7 @@ function renderExcelGrid(){
   const hojeIso = weekKey(new Date());
   const keepTop = gridScroller ? gridScroller.scrollTop : 0;
   const isGestor = authRole === "gestor";
-  const gridViewer = staffById(authNurseId);
+  const gridViewer = staffById(idVista());
   const monthStart = state.monthStart;
   updateMonthLabel();
   mostrarUltimaAtualizacao(mesDaData(state.monthStart));
@@ -5450,7 +5478,7 @@ function renderExcelGrid(){
 // ficam escondidas para quem não é gestão, exceto o horário da principal).
 function buildHorarioPrintRangeTable(start, end){
   const isGestor = authRole === "gestor";
-  const gridViewer = staffById(authNurseId);
+  const gridViewer = staffById(idVista());
   const dates = [];
   for(let d = new Date(start); d <= end; d = addDays(d, 1)) dates.push(new Date(d));
   const weekGroups = [];
@@ -5841,7 +5869,7 @@ document.getElementById("changePinBtn").addEventListener("click", async ()=>{
 function dispAudLista(){ return Array.isArray(state.dispAuditoria) ? state.dispAuditoria : []; }
 function dispCodigos(obj){ return Object.keys(obj || {}).filter(c=> obj[c]).sort(); }
 function podeVerDispAudEquipa(){
-  if(vistaEnfermeiro) return false;
+  if(vistaAlternativa()) return false;
   if(donoAtivo()) return true;
   const p = getPrincipal();
   return !!(p && p.id === authNurseId);
@@ -5891,7 +5919,7 @@ function renderDispAuditoria(){
 }
 function renderNurseView(){
   updateMonthLabel();
-  const person = staffById(authNurseId);
+  const person = staffById(idVista());
   if(person && isRvLike(person.tipo)){
     document.getElementById("nurseGestorNotice").style.display = "none";
     document.getElementById("nurseCalendarWrap").style.display = "";
