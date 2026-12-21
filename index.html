@@ -6372,5 +6372,250 @@ loadState().then(()=>{
   });
 })();
 </script>
+<!-- ===== NAVEGAÇÃO DE TELEMÓVEL — EXPERIÊNCIA (19/12/2026) =====
+     Só para o Luís (s7), em vista enfermeiro, em ecrãs até 680 px.
+     Ninguém mais vê diferença: vista gestor, vista contabilidade, colegas e PC ficam iguais.
+     1. Barra em baixo: Início · Horário · Disponibilidades (meio) · Estatística · Conta
+     2. Deslizar da borda (voltar) regressa ao Início em vez de sair da app
+     3. Puxar para baixo no topo atualiza os dados sem sair da conta
+     Para desligar: apagar este bloco (de <style id="navLuisCss"> até ao </script> correspondente). -->
+<style id="navLuisCss">
+  #navLuis, #navLuisPtr, #navLuisSheet, #navLuisToast{ display:none; }
+  @media (max-width:680px){
+    html.nav-luis{ overscroll-behavior-y:none; }
+    html.nav-luis body{ overscroll-behavior-y:none; padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
+    html.nav-luis #navLuis{
+      display:flex; position:fixed; left:0; right:0; bottom:0; z-index:900;
+      background:rgba(255,255,255,0.96); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+      border-top:1px solid var(--line); padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+      font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+    }
+    #navLuis button{
+      flex:1 1 0; display:flex; flex-direction:column; align-items:center; gap:2px;
+      background:none; border:0; padding:4px 2px; min-height:48px; color:var(--ink-soft);
+      font-size:10.5px; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent;
+    }
+    #navLuis button .ni{ font-size:20px; line-height:1; filter:grayscale(1); opacity:.7; }
+    #navLuis button.on{ color:var(--sage-deep); }
+    #navLuis button.on .ni{ filter:none; opacity:1; }
+    #navLuis button.centro .ni{
+      width:44px; height:44px; margin-top:-16px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+      background:var(--sage-deep); color:#fff; filter:none; opacity:1; font-size:20px;
+      box-shadow:0 6px 16px rgba(6,122,79,.28);
+    }
+    #navLuis button.centro.on .ni{ box-shadow:0 0 0 3px rgba(6,122,79,.18), 0 6px 16px rgba(6,122,79,.28); }
+    html.nav-luis #navLuisPtr{
+      display:flex; position:fixed; top:0; left:50%; z-index:950; transform:translate(-50%,-60px);
+      background:#fff; border:1px solid var(--line); border-radius:999px; padding:8px 14px;
+      font:600 12.5px system-ui,-apple-system,sans-serif; color:var(--sage-deep);
+      box-shadow:0 6px 18px rgba(0,0,0,.08); pointer-events:none; transition:transform .15s ease, opacity .15s ease; opacity:0;
+    }
+    /* O botão de ajuda "?" sobe para cima da barra, senão tapa o separador "Conta" */
+    html.nav-luis #helpFab{ bottom:calc(84px + env(safe-area-inset-bottom)); }
+    html.nav-luis #helpPanel{ bottom:calc(142px + env(safe-area-inset-bottom)); }
+    html.nav-luis #navLuisSheet.aberto{
+      display:flex; position:fixed; inset:0; z-index:10000; background:rgba(16,36,28,.32); align-items:flex-end;
+    }
+    #navLuisSheet .nl-box{
+      width:100%; background:#fff; border-radius:20px 20px 0 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom));
+      font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+    }
+    #navLuisSheet .nl-t{ font-weight:700; color:var(--ink); margin:0 4px 12px; font-size:15px; }
+    #navLuisSheet button{
+      display:block; width:100%; text-align:left; background:var(--bg); border:1px solid var(--line); border-radius:14px;
+      padding:14px 16px; margin-bottom:8px; font-size:15px; color:var(--ink); cursor:pointer;
+    }
+    #navLuisSheet button.perigo{ color:var(--danger); }
+    #navLuisSheet button.fechar{ background:none; border:0; text-align:center; color:var(--ink-soft); margin:4px 0 0; }
+    html.nav-luis #navLuisToast.visivel{
+      display:block; position:fixed; left:50%; bottom:calc(88px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:960;
+      background:var(--ink); color:#fff; border-radius:999px; padding:9px 16px; font:600 13px system-ui,-apple-system,sans-serif;
+      max-width:90vw; text-align:center;
+    }
+  }
+</style>
+<nav id="navLuis" aria-label="Navegação">
+  <button type="button" data-nl="inicio"><span class="ni">🏠</span>Início</button>
+  <button type="button" data-nl="horario"><span class="ni">🗓️</span>Horário</button>
+  <button type="button" data-nl="disponibilidade" class="centro"><span class="ni">✅</span>Disponib.</button>
+  <button type="button" data-nl="minhaest"><span class="ni">📈</span>Estatística</button>
+  <button type="button" data-nl="conta"><span class="ni">👤</span>Conta</button>
+</nav>
+<div id="navLuisPtr">↓ Puxa para atualizar</div>
+<div id="navLuisToast"></div>
+<div id="navLuisSheet" role="dialog" aria-label="Conta">
+  <div class="nl-box">
+    <div class="nl-t">Conta</div>
+    <button type="button" data-nla="gestor">🔓 Mudar para vista gestor</button>
+    <button type="button" data-nla="pin">🔑 Mudar o meu PIN</button>
+    <button type="button" data-nla="sair" class="perigo">🚪 Terminar sessão</button>
+    <button type="button" data-nla="fechar" class="fechar">Fechar</button>
+  </div>
+</div>
+<script>
+(function(){
+  const ecraPequeno = window.matchMedia("(max-width:680px)");
+  // Condição única: Luís, vista enfermeiro, sessão aberta, telemóvel.
+  function navLuisAtiva(){
+    return authNurseId === OWNER_ID && vistaEnfermeiro && !vistaContab && !!authToken && ecraPequeno.matches;
+  }
+  function secaoAtual(){
+    const nomes = ["horario","disponibilidade","config","relatorios","dispequipa","minhaest","ponto"];
+    for(const n of nomes){ const el = document.getElementById("section-"+n); if(el && el.style.display !== "none") return n; }
+    return null;
+  }
+  function cartaoVisivel(id){ const el = document.getElementById(id); return !!(el && el.style.display !== "none"); }
+  function atualizarBarra(){
+    const ativa = navLuisAtiva();
+    document.documentElement.classList.toggle("nav-luis", ativa);
+    if(!ativa){ fecharConta(); return; }
+    const atual = secaoAtual();
+    document.querySelectorAll("#navLuis button").forEach(b=>{
+      const alvo = b.dataset.nl;
+      if(alvo === "disponibilidade") b.style.display = cartaoVisivel("dispCard") ? "" : "none";
+      if(alvo === "minhaest") b.style.display = cartaoVisivel("minhaEstCard") ? "" : "none";
+      b.classList.toggle("on", alvo === "inicio" ? atual === null : alvo === atual);
+    });
+  }
+
+  // ---- 1 + 2: secções com histórico, para o gesto de voltar ----
+  let aVoltar = false;       // true enquanto se trata um popstate (não se mexe no histórico)
+  let ignorarPop = false;    // true quando fomos nós a chamar history.back()
+  const showSectionOriginal = showSection;
+  showSection = function(name){
+    showSectionOriginal(name);
+    if(navLuisAtiva() && !aVoltar){
+      const atual = secaoAtual();              // pode não ter aberto (acesso restrito)
+      const st = history.state && history.state.navLuis ? history.state : null;
+      if(atual){
+        if(st && st.sec){ if(st.sec !== atual) history.replaceState({navLuis:true, sec:atual}, ""); }
+        else history.pushState({navLuis:true, sec:atual}, "");
+      } else if(st && st.sec){
+        ignorarPop = true;
+        history.back();                        // volta à entrada do Início, sem deixar um passo vazio
+      }
+    }
+    atualizarBarra();
+  };
+  window.addEventListener("popstate", (e)=>{
+    if(ignorarPop){ ignorarPop = false; return; }
+    if(!navLuisAtiva()) return;
+    const sec = (e.state && e.state.navLuis && e.state.sec) || null;
+    aVoltar = true;
+    try{ fecharConta(); showSection(sec); } finally { aVoltar = false; }
+  });
+  const enterAppOriginal = enterApp;
+  enterApp = function(){ enterAppOriginal(); atualizarBarra(); };
+  const logoutAppOriginal = logoutApp;
+  logoutApp = function(){ logoutAppOriginal(); atualizarBarra(); };
+  ecraPequeno.addEventListener ? ecraPequeno.addEventListener("change", atualizarBarra) : ecraPequeno.addListener(atualizarBarra);
+
+  document.querySelectorAll("#navLuis button").forEach(b=> b.addEventListener("click", ()=>{
+    const alvo = b.dataset.nl;
+    if(alvo === "conta"){ abrirConta(); return; }
+    fecharConta();
+    const atual = secaoAtual();
+    if(alvo === "inicio"){ if(atual) showSection(null); window.scrollTo(0,0); return; }
+    if(alvo === atual){ window.scrollTo({top:0, behavior:"smooth"}); return; }
+    showSection(alvo);
+    window.scrollTo(0,0);
+  }));
+
+  // ---- Conta ----
+  const folha = document.getElementById("navLuisSheet");
+  function abrirConta(){ folha.classList.add("aberto"); }
+  function fecharConta(){ folha.classList.remove("aberto"); }
+  folha.addEventListener("click", (e)=>{ if(e.target === folha) fecharConta(); });
+  folha.querySelectorAll("button").forEach(b=> b.addEventListener("click", ()=>{
+    const a = b.dataset.nla;
+    fecharConta();
+    if(a === "gestor"){ mudarVista("gestor"); return; }
+    if(a === "sair"){ logoutApp(); return; }
+    if(a === "pin"){
+      if(secaoAtual()) showSection(null);
+      const f = document.getElementById("changePinForm");
+      if(f && f.style.display === "none") document.getElementById("showChangePinLink").click();
+      setTimeout(()=> (f || document.body).scrollIntoView({behavior:"smooth", block:"center"}), 50);
+    }
+  }));
+
+  // ---- 3: puxar para atualizar ----
+  const ptr = document.getElementById("navLuisPtr");
+  const aviso = document.getElementById("navLuisToast");
+  let tAviso = null;
+  function mostrarAviso(txt){
+    aviso.textContent = txt; aviso.classList.add("visivel");
+    clearTimeout(tAviso); tAviso = setTimeout(()=> aviso.classList.remove("visivel"), 2600);
+  }
+  const LIMIAR = 70;
+  let y0 = null, x0 = 0, dy = 0, aAtualizar = false;
+  function zonaComScroll(el){
+    // não puxar quando o dedo começa dentro de algo que tem scroll vertical próprio
+    for(let n = el; n && n !== document.body; n = n.parentElement){
+      if(n.scrollHeight > n.clientHeight + 2){
+        const ov = getComputedStyle(n).overflowY;
+        if((ov === "auto" || ov === "scroll") && n.scrollTop > 0) return true;
+      }
+    }
+    return false;
+  }
+  document.addEventListener("touchstart", (e)=>{
+    if(!navLuisAtiva() || aAtualizar || folha.classList.contains("aberto")) { y0 = null; return; }
+    if(window.scrollY > 0 || e.touches.length !== 1 || zonaComScroll(e.target)){ y0 = null; return; }
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0;
+  }, {passive:true});
+  document.addEventListener("touchmove", (e)=>{
+    if(y0 === null) return;
+    const t = e.touches[0];
+    dy = t.clientY - y0;
+    if(Math.abs(t.clientX - x0) > Math.abs(dy) || window.scrollY > 0){ y0 = null; esconderPtr(); return; }
+    if(dy <= 0){ esconderPtr(); return; }
+    const d = Math.min(dy, 120);
+    ptr.style.opacity = String(Math.min(1, d / LIMIAR));
+    ptr.style.transform = "translate(-50%," + (d * 0.6 - 40) + "px)";
+    ptr.textContent = dy >= LIMIAR ? "↻ Larga para atualizar" : "↓ Puxa para atualizar";
+  }, {passive:true});
+  document.addEventListener("touchend", ()=>{
+    if(y0 === null) return;
+    const puxou = dy >= LIMIAR;
+    y0 = null;
+    if(!puxou){ esconderPtr(); return; }
+    atualizarAgora();
+  }, {passive:true});
+  function esconderPtr(){ ptr.style.opacity = "0"; ptr.style.transform = "translate(-50%,-60px)"; }
+  async function atualizarAgora(){
+    aAtualizar = true;
+    ptr.textContent = "↻ A atualizar…"; ptr.style.opacity = "1"; ptr.style.transform = "translate(-50%,16px)";
+    try{
+      // Nunca deitar fora trabalho por gravar: com rascunho ou gravação pendente, não se toca no estado.
+      if(savePending || lastSaveError || nurseEditing || nurseDraft){
+        mostrarAviso("Tens alterações por guardar — guarda primeiro");
+        return;
+      }
+      if(!navigator.onLine){ mostrarAviso("Sem rede — estás a ver os últimos dados"); return; }
+      const r = await rpc("app_get_state", { p_token: authToken });
+      if(!r || !r.ok){ mostrarAviso("A sessão terminou — volta a entrar"); return; }
+      if(r.rev !== dataRev){
+        applyLoadedState(r.value);
+        dataRev = r.rev;
+        authFlags = r.session || authFlags;
+        refreshVisibleSection();
+        renderOwnerNotifications();
+        if(!secaoAtual()){ renderMyStats(); renderEquipaDia(); }
+        mostrarAviso("Atualizado");
+      } else {
+        mostrarAviso("Já está atualizado");
+      }
+    }catch(err){
+      mostrarAviso("Sem ligação — estás a ver os últimos dados");
+    }finally{
+      aAtualizar = false;
+      esconderPtr();
+      atualizarBarra();
+    }
+  }
+})();
+</script>
+
 </body>
 </html>
