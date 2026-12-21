@@ -92,7 +92,7 @@
     box-shadow:0 3px 12px rgba(6,122,79,0.10); transition:transform .18s, box-shadow .2s, border-color .2s, color .2s;
   }
   .week-nav button:hover{ border-color:var(--sage); color:var(--sage-deep); transform:translateY(-2px); box-shadow:0 10px 24px rgba(14,166,107,0.22);}
-  .week-nav button:active{ transform:scale(0.96); }
+  .week-nav button:active{ transform:scale(0.97); }
   .week-label{
     font-family:"Space Grotesk",sans-serif; font-size:19px; color:var(--sage-deep); font-weight:700;
     min-width:190px; text-align:center; text-transform:capitalize;
@@ -125,7 +125,7 @@
   }
   .home-card:hover{ transform:translateY(-6px); box-shadow:0 20px 44px rgba(14,166,107,0.24); border-color:rgba(14,166,107,0.45); }
   .home-card:hover::before{ opacity:1; }
-  .home-card:active{ transform:translateY(-2px) scale(0.99); }
+  .home-card:active{ transform:translateY(-2px) scale(0.97); }
   .home-card .icon{
     font-size:24px; margin-bottom:12px; display:flex; align-items:center; justify-content:center;
     width:52px; height:52px; border-radius:16px;
@@ -144,7 +144,7 @@
     border:none; border-radius:14px; padding:12px 20px; font-size:14.5px; cursor:pointer; font-weight:700; font-family:inherit;
     transition:transform .18s ease, box-shadow .22s ease, filter .2s ease;
   }
-  .btn:active{ transform:scale(0.96); }
+  .btn:active{ transform:scale(0.97); }
   .btn-primary{
     background:linear-gradient(135deg, #34D399 0%, #0EA66B 55%, #067A4F 100%);
     color:white; box-shadow:0 8px 22px rgba(14,166,107,0.38);
@@ -701,6 +701,44 @@
   #trocaPop .ti-links{ display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:8px; }
   #trocaPop .ti-links a{ font-size:12.5px; color:var(--sage-deep); cursor:pointer; text-decoration:underline; }
 </style>
+<!-- ===== MOVIMENTO (21/12/2026) =====
+     Regras de animação que valem a pena nesta app:
+     1. Botões encolhem para 97 % ao premir (os que já tinham efeito passaram de 96/99 % para 97 %).
+     2. Campo de PIN com erro: shake horizontal curto (tremer()).
+     9. Tabelas com scroll: deslizar até ao fim não aciona o «voltar» do browser.
+    10. «Reduzir movimento» do sistema: animações e transições quase instantâneas, sem shake nem pressão. -->
+<style id="movimentoCss">
+  button:not(:disabled):not(.btn):not(.week-nav button):active{ scale:0.97; }
+  button{ transition:scale 120ms ease-out; }
+  /* o «subir» de :hover nos botões .btn tapava o efeito de premir; aqui ganha o premir */
+  .btn:not(:disabled):active{ transform:scale(0.97); }
+  @keyframes treme{
+    0%,100%{ transform:translateX(0); }
+    15%{ transform:translateX(-7px); } 35%{ transform:translateX(6px); }
+    55%{ transform:translateX(-4px); } 75%{ transform:translateX(2px); }
+  }
+  .treme{ animation:treme 360ms cubic-bezier(0.36,0.07,0.19,0.97) both; }
+  .grid-scroll, .cst-hm-wrap{ overscroll-behavior-x:contain; }
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{
+      animation-duration:1ms !important; animation-iteration-count:1 !important;
+      transition-duration:1ms !important; scroll-behavior:auto !important;
+    }
+    .treme{ animation:none !important; }
+    button:active, .btn:active, .week-nav button:active{ scale:none !important; transform:none !important; }
+    .home-card:hover, .home-card:active, .week-nav button:hover{ transform:none !important; }
+  }
+</style>
+<script>
+// Shake curto de um campo com erro; reinicia se for chamado várias vezes seguidas.
+function tremer(el){
+  if(!el) return;
+  el.classList.remove("treme");
+  void el.offsetWidth;
+  el.classList.add("treme");
+  el.addEventListener("animationend", ()=> el.classList.remove("treme"), { once:true });
+}
+</script>
 </head>
 <body>
 <div class="wrap">
@@ -1923,6 +1961,7 @@ document.getElementById("appLoginBtn").addEventListener("click", async ()=>{
   errEl.textContent = "";
   if(!sel.value || pin === ""){
     errEl.textContent = "PIN incorreto.";
+    tremer(document.getElementById("appLoginPin"));
     return;
   }
   btn.disabled = true;
@@ -1932,6 +1971,7 @@ document.getElementById("appLoginBtn").addEventListener("click", async ()=>{
       errEl.textContent = r.error === "locked"
         ? "Demasiadas tentativas erradas. Tenta outra vez daqui a uns minutos."
         : "PIN incorreto.";
+      tremer(document.getElementById("appLoginPin"));
       return;
     }
     authToken = r.token;
@@ -5845,12 +5885,13 @@ document.getElementById("changePinBtn").addEventListener("click", async ()=>{
   const oldPin = document.getElementById("oldPinInput").value.trim();
   const newPin = document.getElementById("newPinInput").value.trim();
   const newPin2 = document.getElementById("newPinInput2").value.trim();
-  if(!newPin || newPin.length < 4){ errEl.textContent = "O novo PIN deve ter pelo menos 4 caracteres."; return; }
-  if(newPin !== newPin2){ errEl.textContent = "Os dois PINs novos não coincidem."; return; }
+  if(!newPin || newPin.length < 4){ errEl.textContent = "O novo PIN deve ter pelo menos 4 caracteres."; tremer(document.getElementById("newPinInput")); return; }
+  if(newPin !== newPin2){ errEl.textContent = "Os dois PINs novos não coincidem."; tremer(document.getElementById("newPinInput2")); return; }
   try{
     const r = await doChangePin(oldPin, newPin);
     if(!r.ok){
       errEl.textContent = r.error === "old_pin_invalid" ? "O PIN atual está incorreto." : "Não foi possível mudar o PIN. Tenta outra vez.";
+      if(r.error === "old_pin_invalid") tremer(document.getElementById("oldPinInput"));
       return;
     }
     document.getElementById("oldPinInput").value = "";
