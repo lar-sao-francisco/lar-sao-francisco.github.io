@@ -6396,7 +6396,9 @@ loadState().then(()=>{
       font-size:10.5px; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent;
     }
     #navLuis button .ni{ font-size:20px; line-height:1; filter:grayscale(1); opacity:.7; }
-    #navLuis button.on{ color:var(--sage-deep); }
+    #navLuis button{ border-radius:14px; margin:0 2px; transition:background .15s ease; }
+    /* Separador ativo: fundo verde claro sombreado + texto a negrito, para se ver onde se está */
+    #navLuis button.on{ color:var(--sage-deep); background:rgba(6,122,79,.13); font-weight:800; }
     #navLuis button.on .ni{ filter:none; opacity:1; }
     #navLuis button.centro .ni{
       width:44px; height:44px; margin-top:-16px; border-radius:50%; display:flex; align-items:center; justify-content:center;
