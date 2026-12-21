@@ -6372,112 +6372,144 @@ loadState().then(()=>{
   });
 })();
 </script>
-<!-- ===== NAVEGAÇÃO DE TELEMÓVEL — EXPERIÊNCIA (19/12/2026) =====
-     Só para o Luís (s7), em vista enfermeiro, em ecrãs até 680 px.
-     Ninguém mais vê diferença: vista gestor, vista contabilidade, colegas e PC ficam iguais.
-     1. Barra em baixo: Início · Horário · Disponibilidades (meio) · Estatística · Conta
+<!-- ===== NAVEGAÇÃO DE TELEMÓVEL E IPAD (21/12/2026) =====
+     Para todos os perfis, só em ecrãs táteis (telemóvel, iPad). No PC e no Mac nada muda.
+     1. Barra em baixo: Início · até 3 secções do perfil · Conta (a principal ao meio)
+        Os separadores saem dos cartões que cada pessoa já vê no Início; o que não cabe fica em «Conta».
      2. Deslizar da borda (voltar) regressa ao Início em vez de sair da app
      3. Puxar para baixo no topo atualiza os dados sem sair da conta
-     Para desligar: apagar este bloco (de <style id="navLuisCss"> até ao </script> correspondente). -->
-<style id="navLuisCss">
-  #navLuis, #navLuisPtr, #navLuisSheet, #navLuisToast{ display:none; }
-  @media (max-width:680px){
-    html.nav-luis{ overscroll-behavior-y:none; }
-    html.nav-luis body{ overscroll-behavior-y:none; padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
-    html.nav-luis #navLuis{
-      display:flex; position:fixed; left:0; right:0; bottom:0; z-index:900;
-      background:rgba(255,255,255,0.96); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
-      border-top:1px solid var(--line); padding:6px 4px calc(6px + env(safe-area-inset-bottom));
-      font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
-    }
-    #navLuis button{
-      flex:1 1 0; display:flex; flex-direction:column; align-items:center; gap:2px;
-      background:none; border:0; padding:4px 2px; min-height:48px; color:var(--ink-soft);
-      font-size:10.5px; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent;
-    }
-    #navLuis button .ni{ font-size:20px; line-height:1; filter:grayscale(1); opacity:.7; }
-    #navLuis button{ border-radius:14px; margin:0 2px; transition:background .15s ease; }
-    /* Separador ativo: fundo verde claro sombreado + texto a negrito, para se ver onde se está */
-    #navLuis button.on{ color:var(--sage-deep); background:rgba(6,122,79,.13); font-weight:800; }
-    #navLuis button.on .ni{ filter:none; opacity:1; }
-    #navLuis button.centro .ni{
-      width:44px; height:44px; margin-top:-16px; border-radius:50%; display:flex; align-items:center; justify-content:center;
-      background:var(--sage-deep); color:#fff; filter:none; opacity:1; font-size:20px;
-      box-shadow:0 6px 16px rgba(6,122,79,.28);
-    }
-    #navLuis button.centro.on .ni{ box-shadow:0 0 0 3px rgba(6,122,79,.18), 0 6px 16px rgba(6,122,79,.28); }
-    html.nav-luis #navLuisPtr{
-      display:flex; position:fixed; top:0; left:50%; z-index:950; transform:translate(-50%,-60px);
-      background:#fff; border:1px solid var(--line); border-radius:999px; padding:8px 14px;
-      font:600 12.5px system-ui,-apple-system,sans-serif; color:var(--sage-deep);
-      box-shadow:0 6px 18px rgba(0,0,0,.08); pointer-events:none; transition:transform .15s ease, opacity .15s ease; opacity:0;
-    }
-    /* O botão de ajuda "?" sobe para cima da barra, senão tapa o separador "Conta" */
-    html.nav-luis #helpFab{ bottom:calc(84px + env(safe-area-inset-bottom)); }
-    html.nav-luis #helpPanel{ bottom:calc(142px + env(safe-area-inset-bottom)); }
-    html.nav-luis #navLuisSheet.aberto{
-      display:flex; position:fixed; inset:0; z-index:10000; background:rgba(16,36,28,.32); align-items:flex-end;
-    }
-    #navLuisSheet .nl-box{
-      width:100%; background:#fff; border-radius:20px 20px 0 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom));
-      font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
-    }
-    #navLuisSheet .nl-t{ font-weight:700; color:var(--ink); margin:0 4px 12px; font-size:15px; }
-    #navLuisSheet button{
-      display:block; width:100%; text-align:left; background:var(--bg); border:1px solid var(--line); border-radius:14px;
-      padding:14px 16px; margin-bottom:8px; font-size:15px; color:var(--ink); cursor:pointer;
-    }
-    #navLuisSheet button.perigo{ color:var(--danger); }
-    #navLuisSheet button.fechar{ background:none; border:0; text-align:center; color:var(--ink-soft); margin:4px 0 0; }
-    html.nav-luis #navLuisToast.visivel{
-      display:block; position:fixed; left:50%; bottom:calc(88px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:960;
-      background:var(--ink); color:#fff; border-radius:999px; padding:9px 16px; font:600 13px system-ui,-apple-system,sans-serif;
-      max-width:90vw; text-align:center;
-    }
+     Para desligar: apagar este bloco (de <style id="navTelCss"> até ao </script> correspondente). -->
+<style id="navTelCss">
+  #navTel, #navTelPtr, #navTelSheet, #navTelToast{ display:none; }
+  html.nav-tel{ overscroll-behavior-y:none; }
+  html.nav-tel body{ overscroll-behavior-y:none; padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
+  html.nav-tel #navTel{
+    display:flex; justify-content:center; position:fixed; left:0; right:0; bottom:0; z-index:900;
+    background:rgba(255,255,255,0.96); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    border-top:1px solid var(--line); padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  #navTel button{
+    flex:1 1 0; max-width:130px; display:flex; flex-direction:column; align-items:center; gap:2px;
+    background:none; border:0; padding:4px 2px; min-height:48px; color:var(--ink-soft);
+    font-size:10.5px; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent;
+    border-radius:14px; margin:0 2px; transition:background .15s ease;
+  }
+  #navTel button .ni{ font-size:20px; line-height:1; filter:grayscale(1); opacity:.7; }
+  /* Separador ativo: fundo verde claro sombreado + texto a negrito, para se ver onde se está */
+  #navTel button.on{ color:var(--sage-deep); background:rgba(6,122,79,.13); font-weight:800; }
+  #navTel button.on .ni{ filter:none; opacity:1; }
+  #navTel button.centro .ni{
+    width:44px; height:44px; margin-top:-16px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:var(--sage-deep); color:#fff; filter:none; opacity:1; font-size:20px;
+    box-shadow:0 6px 16px rgba(6,122,79,.28);
+  }
+  #navTel button.centro.on .ni{ box-shadow:0 0 0 3px rgba(6,122,79,.18), 0 6px 16px rgba(6,122,79,.28); }
+  /* O botão de ajuda "?" sobe para cima da barra, senão tapa o separador "Conta" */
+  html.nav-tel #helpFab{ bottom:calc(84px + env(safe-area-inset-bottom)); }
+  html.nav-tel #helpPanel{ bottom:calc(142px + env(safe-area-inset-bottom)); }
+  html.nav-tel #navTelPtr{
+    display:flex; position:fixed; top:0; left:50%; z-index:950; transform:translate(-50%,-60px);
+    background:#fff; border:1px solid var(--line); border-radius:999px; padding:8px 14px;
+    font:600 12.5px system-ui,-apple-system,sans-serif; color:var(--sage-deep);
+    box-shadow:0 6px 18px rgba(0,0,0,.08); pointer-events:none; transition:transform .15s ease, opacity .15s ease; opacity:0;
+  }
+  html.nav-tel #navTelSheet.aberto{
+    display:flex; position:fixed; inset:0; z-index:10000; background:rgba(16,36,28,.32); align-items:flex-end; justify-content:center;
+  }
+  #navTelSheet .nl-box{
+    width:100%; max-width:560px; background:#fff; border-radius:20px 20px 0 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom));
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif; max-height:80vh; overflow-y:auto;
+  }
+  #navTelSheet .nl-t{ font-weight:700; color:var(--ink); margin:4px 4px 10px; font-size:15px; }
+  #navTelSheet button{
+    display:block; width:100%; text-align:left; background:var(--bg); border:1px solid var(--line); border-radius:14px;
+    padding:14px 16px; margin-bottom:8px; font-size:15px; color:var(--ink); cursor:pointer;
+  }
+  #navTelSheet button.perigo{ color:var(--danger); }
+  #navTelSheet button.fechar{ background:none; border:0; text-align:center; color:var(--ink-soft); margin:4px 0 0; }
+  html.nav-tel #navTelToast.visivel{
+    display:block; position:fixed; left:50%; bottom:calc(88px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:960;
+    background:var(--ink); color:#fff; border-radius:999px; padding:9px 16px; font:600 13px system-ui,-apple-system,sans-serif;
+    max-width:90vw; text-align:center;
   }
 </style>
-<nav id="navLuis" aria-label="Navegação">
-  <button type="button" data-nl="inicio"><span class="ni">🏠</span>Início</button>
-  <button type="button" data-nl="horario"><span class="ni">🗓️</span>Horário</button>
-  <button type="button" data-nl="disponibilidade" class="centro"><span class="ni">✅</span>Disponib.</button>
-  <button type="button" data-nl="minhaest"><span class="ni">📈</span>Estatística</button>
-  <button type="button" data-nl="conta"><span class="ni">👤</span>Conta</button>
-</nav>
-<div id="navLuisPtr">↓ Puxa para atualizar</div>
-<div id="navLuisToast"></div>
-<div id="navLuisSheet" role="dialog" aria-label="Conta">
-  <div class="nl-box">
-    <div class="nl-t">Conta</div>
-    <button type="button" data-nla="gestor">🔓 Mudar para vista gestor</button>
-    <button type="button" data-nla="pin">🔑 Mudar o meu PIN</button>
-    <button type="button" data-nla="sair" class="perigo">🚪 Terminar sessão</button>
-    <button type="button" data-nla="fechar" class="fechar">Fechar</button>
-  </div>
-</div>
+<nav id="navTel" aria-label="Navegação"></nav>
+<div id="navTelPtr">↓ Puxa para atualizar</div>
+<div id="navTelToast"></div>
+<div id="navTelSheet" role="dialog" aria-label="Conta"><div class="nl-box" id="navTelSheetBox"></div></div>
 <script>
 (function(){
-  const ecraPequeno = window.matchMedia("(max-width:680px)");
-  // Condição única: Luís, vista enfermeiro, sessão aberta, telemóvel.
-  function navLuisAtiva(){
-    return authNurseId === OWNER_ID && vistaEnfermeiro && !vistaContab && !!authToken && ecraPequeno.matches;
+  // Ecrã tátil sem rato (telemóvel, iPad). PC e Mac não entram.
+  const tatil = window.matchMedia("(hover: none) and (pointer: coarse)");
+  const SECOES = ["horario","disponibilidade","config","relatorios","dispequipa","minhaest","ponto"];
+  // Secções possíveis na barra: cartão do Início, ícone, nome curto
+  const INFO = {
+    disponibilidade: { card:"dispCard",     icon:"✅", nome:"Disponib.",    longo:"Disponibilidades" },
+    horario:         { card:"horarioCard",  icon:"🗓️", nome:"Horário",      longo:"Horário" },
+    minhaest:        { card:"minhaEstCard", icon:"📈", nome:"Estatística",  longo:"A minha estatística" },
+    relatorios:      { card:"reportCard",   icon:"📊", nome:"Contab.",      longo:"Contabilidade" },
+    dispequipa:      { card:"teamDispCard", icon:"👥", nome:"Equipa",       longo:"Disponibilidades da equipa" },
+    ponto:           { card:"pontoCard",    icon:"🖨️", nome:"Picagens",     longo:"Importar picagens" },
+    config:          { card:"configCard",   icon:"⚙️", nome:"Config.",      longo:"Configurações" }
+  };
+  // Ordem de prioridade: a 1.ª vai para o meio, a 2.ª à esquerda, a 3.ª à direita; as restantes ficam em «Conta»
+  const PRIORIDADE = ["disponibilidade","horario","minhaest","relatorios","dispequipa","ponto","config"];
+
+  function navAtiva(){
+    const gate = document.getElementById("appLoginGate");
+    return tatil.matches && !!authToken && !!(gate && gate.style.display === "none");
   }
   function secaoAtual(){
-    const nomes = ["horario","disponibilidade","config","relatorios","dispequipa","minhaest","ponto"];
-    for(const n of nomes){ const el = document.getElementById("section-"+n); if(el && el.style.display !== "none") return n; }
+    for(const n of SECOES){ const el = document.getElementById("section-"+n); if(el && el.style.display !== "none") return n; }
     return null;
   }
   function cartaoVisivel(id){ const el = document.getElementById(id); return !!(el && el.style.display !== "none"); }
+  function secoesDoPerfil(){
+    const vis = PRIORIDADE.filter(s => cartaoVisivel(INFO[s].card));
+    const naBarra = vis.slice(0,3), extra = vis.slice(3);
+    // ordem visual: [2.ª, 1.ª (meio), 3.ª]
+    let ordem = naBarra.length === 3 ? [naBarra[1], naBarra[0], naBarra[2]] : naBarra.length === 2 ? [naBarra[1], naBarra[0]] : naBarra;
+    return { ordem, centro: naBarra.length >= 2 ? naBarra[0] : null, extra };
+  }
+  let assinatura = "";
+  const barra = document.getElementById("navTel");
+  function construirBarra(){
+    const { ordem, centro } = secoesDoPerfil();
+    const nova = ordem.join(",") + "|" + centro;
+    if(nova === assinatura) return;
+    assinatura = nova;
+    const botoes = [`<button type="button" data-nl="inicio"><span class="ni">🏠</span>Início</button>`];
+    ordem.forEach(s => botoes.push(`<button type="button" data-nl="${s}"${s===centro?' class="centro"':''}><span class="ni">${INFO[s].icon}</span>${INFO[s].nome}</button>`));
+    botoes.push(`<button type="button" data-nl="conta"><span class="ni">👤</span>Conta</button>`);
+    barra.innerHTML = botoes.join("");
+  }
   function atualizarBarra(){
-    const ativa = navLuisAtiva();
-    document.documentElement.classList.toggle("nav-luis", ativa);
+    const ativa = navAtiva();
+    document.documentElement.classList.toggle("nav-tel", ativa);
     if(!ativa){ fecharConta(); return; }
+    construirBarra();
     const atual = secaoAtual();
-    document.querySelectorAll("#navLuis button").forEach(b=>{
+    const naBarra = [...barra.querySelectorAll("button")].map(b=> b.dataset.nl);
+    const viaConta = !!atual && !naBarra.includes(atual);   // secção aberta a partir de «Conta»
+    barra.querySelectorAll("button").forEach(b=>{
       const alvo = b.dataset.nl;
-      if(alvo === "disponibilidade") b.style.display = cartaoVisivel("dispCard") ? "" : "none";
-      if(alvo === "minhaest") b.style.display = cartaoVisivel("minhaEstCard") ? "" : "none";
-      b.classList.toggle("on", alvo === "inicio" ? atual === null : alvo === atual);
+      b.classList.toggle("on", alvo === "inicio" ? atual === null : alvo === "conta" ? viaConta : alvo === atual);
     });
+  }
+  barra.addEventListener("click", (e)=>{
+    const b = e.target.closest("button"); if(!b) return;
+    const alvo = b.dataset.nl;
+    if(alvo === "conta"){ abrirConta(); return; }
+    fecharConta();
+    irPara(alvo === "inicio" ? null : alvo);
+  });
+  function irPara(alvo){
+    const atual = secaoAtual();
+    if(alvo === null){ if(atual) showSection(null); window.scrollTo(0,0); return; }
+    if(alvo === atual){ window.scrollTo({top:0, behavior:"smooth"}); return; }
+    showSection(alvo);
+    window.scrollTo(0,0);
   }
 
   // ---- 1 + 2: secções com histórico, para o gesto de voltar ----
@@ -6486,12 +6518,12 @@ loadState().then(()=>{
   const showSectionOriginal = showSection;
   showSection = function(name){
     showSectionOriginal(name);
-    if(navLuisAtiva() && !aVoltar){
+    if(navAtiva() && !aVoltar){
       const atual = secaoAtual();              // pode não ter aberto (acesso restrito)
-      const st = history.state && history.state.navLuis ? history.state : null;
+      const st = history.state && history.state.navTel ? history.state : null;
       if(atual){
-        if(st && st.sec){ if(st.sec !== atual) history.replaceState({navLuis:true, sec:atual}, ""); }
-        else history.pushState({navLuis:true, sec:atual}, "");
+        if(st && st.sec){ if(st.sec !== atual) history.replaceState({navTel:true, sec:atual}, ""); }
+        else history.pushState({navTel:true, sec:atual}, "");
       } else if(st && st.sec){
         ignorarPop = true;
         history.back();                        // volta à entrada do Início, sem deixar um passo vazio
@@ -6501,37 +6533,48 @@ loadState().then(()=>{
   };
   window.addEventListener("popstate", (e)=>{
     if(ignorarPop){ ignorarPop = false; return; }
-    if(!navLuisAtiva()) return;
-    const sec = (e.state && e.state.navLuis && e.state.sec) || null;
+    if(!navAtiva()) return;
+    const sec = (e.state && e.state.navTel && e.state.sec) || null;
     aVoltar = true;
     try{ fecharConta(); showSection(sec); } finally { aVoltar = false; }
   });
   const enterAppOriginal = enterApp;
-  enterApp = function(){ enterAppOriginal(); atualizarBarra(); };
+  enterApp = function(){ enterAppOriginal(); assinatura = ""; atualizarBarra(); };
   const logoutAppOriginal = logoutApp;
   logoutApp = function(){ logoutAppOriginal(); atualizarBarra(); };
-  ecraPequeno.addEventListener ? ecraPequeno.addEventListener("change", atualizarBarra) : ecraPequeno.addListener(atualizarBarra);
+  tatil.addEventListener ? tatil.addEventListener("change", atualizarBarra) : tatil.addListener(atualizarBarra);
 
-  document.querySelectorAll("#navLuis button").forEach(b=> b.addEventListener("click", ()=>{
-    const alvo = b.dataset.nl;
-    if(alvo === "conta"){ abrirConta(); return; }
-    fecharConta();
-    const atual = secaoAtual();
-    if(alvo === "inicio"){ if(atual) showSection(null); window.scrollTo(0,0); return; }
-    if(alvo === atual){ window.scrollTo({top:0, behavior:"smooth"}); return; }
-    showSection(alvo);
-    window.scrollTo(0,0);
-  }));
-
-  // ---- Conta ----
-  const folha = document.getElementById("navLuisSheet");
-  function abrirConta(){ folha.classList.add("aberto"); }
+  // ---- Conta: secções que não cabem na barra + vista + PIN + sair ----
+  const folha = document.getElementById("navTelSheet");
+  const caixa = document.getElementById("navTelSheetBox");
+  function abrirConta(){
+    const { extra } = secoesDoPerfil();
+    const linhas = [];
+    if(extra.length){
+      linhas.push(`<div class="nl-t">Outras secções</div>`);
+      extra.forEach(s => linhas.push(`<button type="button" data-nla="sec" data-sec="${s}">${INFO[s].icon} ${INFO[s].longo}</button>`));
+    }
+    linhas.push(`<div class="nl-t">Conta</div>`);
+    if(typeof podeAlternarVista === "function" && podeAlternarVista()){
+      const atual = vistaAtual();
+      if(atual !== "gestor") linhas.push(`<button type="button" data-nla="vista" data-v="gestor">🔓 Mudar para vista gestor</button>`);
+      if(atual !== "enfermeiro") linhas.push(`<button type="button" data-nla="vista" data-v="enfermeiro">🩺 Mudar para vista enfermeiro</button>`);
+      if(atual !== "contabilidade" && authNurseId === OWNER_ID && idContabilista()) linhas.push(`<button type="button" data-nla="vista" data-v="contabilidade">📊 Mudar para vista contabilidade</button>`);
+    }
+    linhas.push(`<button type="button" data-nla="pin">🔑 Mudar o meu PIN</button>`);
+    linhas.push(`<button type="button" data-nla="sair" class="perigo">🚪 Terminar sessão</button>`);
+    linhas.push(`<button type="button" data-nla="fechar" class="fechar">Fechar</button>`);
+    caixa.innerHTML = linhas.join("");
+    folha.classList.add("aberto");
+  }
   function fecharConta(){ folha.classList.remove("aberto"); }
-  folha.addEventListener("click", (e)=>{ if(e.target === folha) fecharConta(); });
-  folha.querySelectorAll("button").forEach(b=> b.addEventListener("click", ()=>{
+  folha.addEventListener("click", (e)=>{
+    if(e.target === folha){ fecharConta(); return; }
+    const b = e.target.closest("button"); if(!b) return;
     const a = b.dataset.nla;
     fecharConta();
-    if(a === "gestor"){ mudarVista("gestor"); return; }
+    if(a === "sec"){ irPara(b.dataset.sec); return; }
+    if(a === "vista"){ mudarVista(b.dataset.v); return; }
     if(a === "sair"){ logoutApp(); return; }
     if(a === "pin"){
       if(secaoAtual()) showSection(null);
@@ -6539,11 +6582,11 @@ loadState().then(()=>{
       if(f && f.style.display === "none") document.getElementById("showChangePinLink").click();
       setTimeout(()=> (f || document.body).scrollIntoView({behavior:"smooth", block:"center"}), 50);
     }
-  }));
+  });
 
   // ---- 3: puxar para atualizar ----
-  const ptr = document.getElementById("navLuisPtr");
-  const aviso = document.getElementById("navLuisToast");
+  const ptr = document.getElementById("navTelPtr");
+  const aviso = document.getElementById("navTelToast");
   let tAviso = null;
   function mostrarAviso(txt){
     aviso.textContent = txt; aviso.classList.add("visivel");
@@ -6562,7 +6605,7 @@ loadState().then(()=>{
     return false;
   }
   document.addEventListener("touchstart", (e)=>{
-    if(!navLuisAtiva() || aAtualizar || folha.classList.contains("aberto")) { y0 = null; return; }
+    if(!navAtiva() || aAtualizar || folha.classList.contains("aberto")) { y0 = null; return; }
     if(window.scrollY > 0 || e.touches.length !== 1 || zonaComScroll(e.target)){ y0 = null; return; }
     y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0;
   }, {passive:true});
@@ -6589,11 +6632,12 @@ loadState().then(()=>{
     aAtualizar = true;
     ptr.textContent = "↻ A atualizar…"; ptr.style.opacity = "1"; ptr.style.transform = "translate(-50%,16px)";
     try{
-      // Nunca deitar fora trabalho por gravar: com rascunho ou gravação pendente, não se toca no estado.
+      // Nunca deitar fora trabalho por gravar: com rascunho, gravação pendente ou Configurações abertas, não se toca no estado.
       if(savePending || lastSaveError || nurseEditing || nurseDraft){
         mostrarAviso("Tens alterações por guardar — guarda primeiro");
         return;
       }
+      if(secaoAtual() === "config"){ mostrarAviso("Nas Configurações não se atualiza — volta ao Início"); return; }
       if(!navigator.onLine){ mostrarAviso("Sem rede — estás a ver os últimos dados"); return; }
       const r = await rpc("app_get_state", { p_token: authToken });
       if(!r || !r.ok){ mostrarAviso("A sessão terminou — volta a entrar"); return; }
@@ -6603,7 +6647,6 @@ loadState().then(()=>{
         authFlags = r.session || authFlags;
         refreshVisibleSection();
         renderOwnerNotifications();
-        if(!secaoAtual()){ renderMyStats(); renderEquipaDia(); }
         mostrarAviso("Atualizado");
       } else {
         mostrarAviso("Já está atualizado");
