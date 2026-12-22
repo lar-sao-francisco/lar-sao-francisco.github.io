@@ -1012,6 +1012,7 @@ function tremer(el){
         <input type="date" id="contabEnd">
         <button class="exc-add-btn" id="contabPeriodBtn">💾 Guardar período</button>
         <span class="blk-label" id="contabPeriodHint"></span>
+        <button class="exc-add-btn no-print" id="contabImportPontoBtn" style="display:none;">🖨️ Importar picagens</button>
       </div>
       <div class="grid-scroll" id="contabTableWrap"></div>
       <p class="note">As horas vêm dos turnos atribuídos na grelha do Horário dentro do período escolhido (descansos DC/DO e Férias não contam). "Útil" = segunda a sexta; "fim de semana" = sábado, domingo e feriados — um feriado em dia de semana conta como fim de semana e é pago ao €/h de fim de semana. Clica num nome para ver só essa pessoa.</p>
@@ -2912,6 +2913,7 @@ function isContabAccountant(){
   return authRole !== "gestor" && !!(viewer && viewer.canEditContab);
 }
 function renderContabilidadeAny(){
+  document.getElementById("contabImportPontoBtn").style.display = (isContabAccountant() && podeImportarPonto()) ? "" : "none";
   if(isContabAccountant()){
     renderContabilidadeAccountant();
   } else {
@@ -2961,6 +2963,7 @@ function updateContabFinalTotal(refs){
 function renderContabilidadeAccountant(){
   contabFinalTotalTd = null;
   contabPrefill(false);
+  const pontoInfo = pontoPreencherEstimativas();
   updateContabPeriodControls();
   const start = new Date(document.getElementById("contabStart").value + "T00:00:00");
   const end = new Date(document.getElementById("contabEnd").value + "T00:00:00");
@@ -3052,8 +3055,8 @@ function renderContabilidadeAccountant(){
     const isLocked = !!state.salarioLocked[pKey];
     rHInp.disabled = isLocked;
     rFInp.disabled = isLocked;
-    // Estimativa (ponto): escrita à mão por ti, a partir do que confirmas no sistema de picagem
-    // (a app não sabe as horas reais de entrada/saída, por isso não tenta calcular isto sozinha).
+    // Estimativa (ponto): preenchida pelas picagens importadas (pontoPreencherEstimativas) ou
+    // escrita à mão — o que for escrito à mão fica; apagar o campo volta ao valor das picagens.
     const estPontoInp = document.createElement("input");
     estPontoInp.type = "number"; estPontoInp.min = "0"; estPontoInp.step = "0.01"; estPontoInp.inputMode = "decimal"; estPontoInp.placeholder = "0,00";
     estPontoInp.style.cssText = inpCss;
@@ -3068,6 +3071,7 @@ function renderContabilidadeAccountant(){
     });
     const tdEstPonto = document.createElement("td");
     tdEstPonto.appendChild(estPontoInp);
+    pontoNotaEstimativa(tdEstPonto, pontoInfo[person.id]);
     tr.appendChild(tdEstPonto);
     if(estPontoVal !== undefined && estPontoVal !== null){ totEstPonto += estPontoVal; anyEstPonto = true; }
     const tdEstApp = document.createElement("td");
@@ -4257,7 +4261,8 @@ const PONTO_LIBS = {
 };
 function podeImportarPonto(){
   const eu = staffById(idVista());
-  return !!(eu && eu.canImportPonto);
+  // a contabilidade também pode importar (22/12/2026)
+  return !!(eu && (eu.canImportPonto || (eu.canEditContab && authRole !== "gestor")));
 }
 // Leitura da folha de picagem do Idonic (texto vindo do OCR).
 // Devolve { numero, nome, linhas:[{iso, dow, tipo, picagens:[...], efetivo, estado, motivo}], totalEfetivo, avisos }
@@ -4579,7 +4584,8 @@ document.getElementById("pontoGravarBtn").addEventListener("click", async ()=>{
     Object.assign(pontoMapa, mapa);
     pontoPaginas = [];
     document.getElementById("pontoFiles").value = "";
-    document.getElementById("pontoProgresso").textContent = "✅ Picagens gravadas (" + pessoas.size + " colega(s), " + de + " a " + ate + ").";
+    document.getElementById("pontoProgresso").textContent = "✅ Picagens gravadas (" + pessoas.size + " colega(s), " + de + " a " + ate + ")." +
+      (isContabAccountant() ? " Abre a Contabilidade para veres a estimativa do ponto." : "");
     pontoCache = null;
     pontoRender();
   }catch(e){
@@ -4587,6 +4593,96 @@ document.getElementById("pontoGravarBtn").addEventListener("click", async ()=>{
     btn.disabled = false;
   }
 });
+
+// ---- Estimativa (ponto) a partir das picagens (só vista da contabilista) — 22/12/2026 ----
+// Conta desde a hora do turno (entrar antes não conta) até à saída. A diferença para o turno só
+// conta em blocos COMPLETOS de 15 minutos, dia a dia, para mais e para menos.
+// Só escreve em estimativaPonto; não toca no horário, no «Salário a pagar», em linhas trancadas
+// nem em valores escritos à mão. O último valor automático fica em "auto:<id>:<mês>" dentro do
+// mesmo campo (que o servidor já esconde de quem não trata de dinheiro), para se saber o que é nosso.
+const PONTO_BLOCO_MIN = 15;
+function pontoMinutosPagos(blocos, pic){
+  // blocos em horas [[8,14],[17,20]]; picagens em minutos. null = não dá para calcular sozinho.
+  if(!pic.length || pic.length !== blocos.length * 2) return null;
+  let plano = 0, feito = 0;
+  for(let i = 0; i < blocos.length; i++){
+    const ini = Math.round(blocos[i][0]*60), fim = Math.round(blocos[i][1]*60);
+    const saida = pic[2*i+1], entrada = Math.max(pic[2*i], ini);
+    if(saida <= entrada) return null;
+    plano += fim - ini; feito += saida - entrada;
+  }
+  return plano + Math.trunc((feito - plano) / PONTO_BLOCO_MIN) * PONTO_BLOCO_MIN;
+}
+function pontoCalcularPessoa(person, start, end, regs){
+  const out = { u:0, f:0, faltam:0, duvidas:[], semTurno:[] };
+  for(let d = new Date(start); d <= end; d = addDays(d, 1)){
+    const iso = weekKey(d), reg = regs[iso];
+    if(!reg){ out.faltam++; continue; }
+    const pic = reg.p || [];
+    const code = diaPublicado(person, iso) ? lerTurnoSemCriar(person.id, d) : "";
+    const st = code ? shiftType(code) : null;
+    if(!st || st.isRest || !(st.blocks || []).length){
+      if(pic.length || reg.ef) out.semTurno.push(fmtDate(d));
+      continue;
+    }
+    const min = pontoMinutosPagos(st.blocks, pic);
+    if(min === null){ out.duvidas.push(fmtDate(d)); continue; }
+    if(contaComoFimDeSemana(d)) out.f += min; else out.u += min;
+  }
+  return out;
+}
+function pontoPreencherEstimativas(){
+  const info = {};
+  if(!isContabAccountant() || !pontoCache || pontoCacheErro) return info;
+  const start = new Date(document.getElementById("contabStart").value + "T00:00:00");
+  const end = new Date(document.getElementById("contabEnd").value + "T00:00:00");
+  if(!(start <= end)) return info;
+  if(!state.estimativaPonto) state.estimativaPonto = {};
+  const mes = contabMonthKey(), est = state.estimativaPonto, todos = pontoCache.dias || {};
+  let mudou = false;
+  state.staff.filter(p=> isRvLike(p.tipo) && !p.principal).forEach(person=>{
+    const regs = todos[person.id];
+    if(!regs) return;
+    const c = pontoCalcularPessoa(person, start, end, regs);
+    const nDias = Math.round((end - start) / 86400000) + 1;
+    if(c.faltam >= nDias) return;           // nenhuma folha deste período
+    const taxa = contabRateFor(person, mes);
+    const rH = numOuNaN(taxa.h), rF = isNaN(numOuNaN(taxa.fds)) ? rH : numOuNaN(taxa.fds);
+    const completo = !c.faltam && !c.duvidas.length && rH > 0;
+    c.valor = completo ? Math.round((c.u/60*rH + c.f/60*rF) * 100) / 100 : null;
+    const k = person.id + "|" + mes, ka = "auto:" + person.id + ":" + mes;
+    const vazio = est[k] === undefined || est[k] === null;
+    c.manual = !vazio && est[k] !== est[ka];
+    info[person.id] = c;
+    if(!contabSavedPeriod() || (state.salarioLocked && state.salarioLocked[k]) || c.manual) return;
+    if(c.valor === null){
+      if(!vazio){ delete est[k]; delete est[ka]; mudou = true; }   // o valor automático deixou de ser certo
+    } else if(est[k] !== c.valor || est[ka] !== c.valor){
+      est[k] = c.valor; est[ka] = c.valor; mudou = true;
+    }
+  });
+  if(mudou) scheduleSave();
+  return info;
+}
+function pontoNotaEstimativa(td, c){
+  if(!c) return;
+  const h = m => String(Math.round(m/60*100)/100).replace(".", ",") + "h";
+  const nota = (t, aviso)=>{
+    const n = document.createElement("div");
+    n.className = aviso ? "pt-warn" : "cst-legend";
+    n.style.cssText = "font-size:11px; margin:3px 0 0; white-space:normal; max-width:150px;";
+    n.textContent = t;
+    td.appendChild(n);
+  };
+  if(c.valor !== null){
+    nota("Picagens: " + h(c.u) + " + " + h(c.f) + " f.s.");
+    if(c.manual) nota("Valor escrito à mão (picagens: " + c.valor.toFixed(2).replace(".", ",") + " €)");
+  }
+  if(c.faltam) nota("⚠️ Faltam picagens de " + c.faltam + " dia(s)", true);
+  if(c.duvidas.length) nota("⚠️ Rever à mão: " + c.duvidas.join(", "), true);
+  if(c.semTurno.length) nota("⚠️ Picou sem turno (não contado): " + c.semTurno.join(", "), true);
+}
+document.getElementById("contabImportPontoBtn").addEventListener("click", ()=> showSection("ponto"));
 
 // ---- Comparação (só vista da contabilista) ----
 let pontoCache = null, pontoCacheErro = "", pontoCmpAberto = null;
@@ -4626,7 +4722,7 @@ function renderPontoComparacao(){
   const wrap = document.getElementById("pontoCmpWrap");
   if(pontoCache === null){
     wrap.innerHTML = '<p class="note">A carregar as picagens…</p>';
-    pontoCarregarDados().then(()=>{ if(pontoCache !== null) renderPontoComparacao(); else wrap.innerHTML = '<p class="note">' + esc(pontoCacheErro) + '</p>'; });
+    pontoCarregarDados().then(()=>{ if(pontoCache !== null) renderContabilidadeAny(); else wrap.innerHTML = '<p class="note">' + esc(pontoCacheErro) + '</p>'; });
     return;
   }
   const start = new Date(document.getElementById("contabStart").value + "T00:00:00");
