@@ -46,13 +46,15 @@
   #paisagem .sol::before, #paisagem .sol::after{ content:""; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); border-radius:50%; z-index:-1; }
   #paisagem .sol::before{ width:320px; height:320px; background:radial-gradient(circle, rgba(246,227,182,0.85) 0%, rgba(241,221,174,0.42) 32%, rgba(241,221,174,0) 70%); }
   #paisagem .sol::after{ width:150px; height:150px; background:radial-gradient(circle, rgba(255,248,230,0.95) 0%, rgba(255,248,230,0) 70%); }
-  body.em-seccao #paisagem, body.em-seccao #relogio{ display:none; }
-  /* Relógio (hora do aparelho) — só na entrada e no início */
-  #relogio{ position:absolute; top:104px; right:max(22px, calc((100% - 1320px)/2 + 22px)); display:flex; flex-direction:column; align-items:flex-end; gap:3px; font-family:"Plus Jakarta Sans","Manrope",-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; pointer-events:none; }
-  #relogio .r-data{ font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#7A6030; }
-  #relogio .r-hora{ font-size:42px; font-weight:700; line-height:1; letter-spacing:-.02em; font-variant-numeric:tabular-nums; color:#1E4D3D; }
+  body.em-seccao #paisagem, body.em-seccao #relogio, body.na-entrada #relogio{ display:none !important; }
+  /* Relógio (hora do aparelho) — discreto, só no início, depois de entrar */
+  #relogio{ position:absolute; top:108px; right:max(22px, calc((100% - 1320px)/2 + 22px)); display:flex; align-items:baseline; gap:8px; font-family:"Plus Jakarta Sans","Manrope",-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; pointer-events:none; }
+  #relogio .r-data{ font-size:12.5px; font-weight:500; color:#5B6A64; }
+  #relogio .r-data::first-letter{ text-transform:uppercase; }
+  #relogio .r-data{ display:inline-block; }
+  #relogio .r-hora{ font-size:14px; font-weight:700; line-height:1.2; font-variant-numeric:tabular-nums; color:#1E4D3D; }
   @media (min-width:981px){ #paisagem .sol{ right:calc(max(22px, (100% - 1320px)/2 + 22px) + 275px) !important; top:106px; } }
-  @media (max-width:980px){ #relogio{ position:static; align-items:flex-start; margin:6px 0 10px; } #relogio .r-hora{ font-size:34px; } }
+  @media (max-width:980px){ #relogio{ position:static; margin:4px 0 10px; } }
   .home-menu .home-card{ background:rgba(255,255,255,0.86); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border-color:rgba(255,255,255,0.9); }
   @media (max-width:680px){ #paisagem{ height:330px; } #paisagem .sol{ width:42px; height:42px; top:134px; right:7%; } #paisagem .sol::before{ width:220px; height:220px; } #paisagem .sol::after{ width:110px; height:110px; } }
   @keyframes blobFloat{
@@ -4264,7 +4266,7 @@ document.getElementById("myStatsMais").addEventListener("click", (e)=>{
   e.target.textContent = aberto ? "Ver menos" : "Ver mais";
   e.target.setAttribute("aria-expanded", aberto ? "true" : "false");
 });
-// ---------- RELÓGIO (entrada e início) ----------
+// ---------- RELÓGIO (início) ----------
 (function(){
   const box = document.getElementById("relogio"), dt = box.querySelector(".r-data"), hr = box.querySelector(".r-hora");
   let t = null;
@@ -6592,10 +6594,8 @@ loadState().then(()=>{
   }
   @media screen and (max-width:680px){
     body.na-entrada #paisagem{ height:300px; }
-    body.na-entrada #paisagem .sol{ top:102px; right:9%; width:48px; height:48px; }
-    body.na-entrada #relogio{ margin:20px 0 0; }
-    body.na-entrada #relogio .r-hora{ font-size:52px; }
-    body.na-entrada #appLoginGate{ margin:34px auto; padding:22px 20px; }
+    body.na-entrada #paisagem .sol{ top:78px; right:12%; width:48px; height:48px; }
+    body.na-entrada #appLoginGate{ margin:84px auto 34px; padding:22px 20px; }
     body.na-entrada .app-footer{ padding-bottom:34px; font-size:10.5px; }   /* deixa livre o botão «?» */
     body.na-entrada .app-footer strong{ font-size:10.5px; }
     body.na-entrada .app-footer span:last-child{ padding-right:72px; }
@@ -6620,10 +6620,9 @@ loadState().then(()=>{
   @media (max-width:680px){
     html.nav-tel body:not(.em-seccao) :is(.eyebrow, .morada, #weekNav, #vistaToggle, #gestorBadge, #nurseBadge, .home-menu > .home-card, .home-menu > .parse-quote, .app-footer, #logoutSmallBar > div:first-child, #helpFab, .eqd-eyebrow, .eqd-longo){ display:none !important; }
     html.nav-tel body:not(.em-seccao) header{ margin-bottom:0; }
-    html.nav-tel body:not(.em-seccao) #paisagem{ height:270px; }
-    html.nav-tel body:not(.em-seccao) #paisagem .sol{ top:102px; right:9%; width:48px; height:48px; }
-    html.nav-tel body:not(.em-seccao) #relogio{ margin:20px 0 26px; }
-    html.nav-tel body:not(.em-seccao) #relogio .r-hora{ font-size:52px; }
+    html.nav-tel body:not(.em-seccao):not(.na-entrada) #paisagem{ height:220px; }
+    html.nav-tel body:not(.em-seccao):not(.na-entrada) #paisagem .sol{ top:66px; right:9%; width:42px; height:42px; }
+    html.nav-tel body:not(.em-seccao) #relogio{ margin:12px 0 34px; }
     html.nav-tel body:not(.em-seccao) #myStatsBar{ border-radius:18px !important; padding:16px !important; }
     html.nav-tel body:not(.em-seccao) #myStatsContent{ display:grid !important; grid-template-columns:repeat(3,auto); justify-content:space-between; gap:14px 10px !important; margin-top:12px; }
     html.nav-tel body:not(.em-seccao) #myStatsContent .ms{ display:flex; flex-direction:column; gap:2px; font-size:12px; color:var(--ink-soft); }
