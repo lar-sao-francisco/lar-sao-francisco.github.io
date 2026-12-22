@@ -741,7 +741,7 @@ function tremer(el){
 }
 </script>
 </head>
-<body>
+<body class="na-entrada">
 <!-- Fundo (22/12/2026): a mesma paisagem do painel da Arte do Bem Cuidar. Só na entrada e no início. -->
 <div id="paisagem" aria-hidden="true"><svg viewBox="0 0 1280 360" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="pp-ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3EEE1"/><stop offset="0.6" stop-color="#F7F3EA"/><stop offset="1" stop-color="#EEF1EA"/></linearGradient><linearGradient id="pp-c1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2E8DF"/><stop offset="1" stop-color="#D6DFD5"/></linearGradient><linearGradient id="pp-c2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9D7CB"/><stop offset="1" stop-color="#BBCCBF"/></linearGradient><linearGradient id="pp-c3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9C0AF"/><stop offset="1" stop-color="#97B29F"/></linearGradient><linearGradient id="pp-c4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#83A28C"/><stop offset="1" stop-color="#6F917A"/></linearGradient><linearGradient id="pp-esbate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FCFCFB" stop-opacity="0"/><stop offset="1" stop-color="#FCFCFB"/></linearGradient></defs><rect width="1280" height="360" fill="url(#pp-ceu)"/><g fill="none" stroke="#7C8A80" stroke-width="1.2" stroke-linecap="round" opacity="0.5"><path d="M760 92 q5 -5 10 0 q5 -5 10 0"/><path d="M792 78 q4 -4 8 0 q4 -4 8 0"/></g><path d="M0 200 C 160 170, 300 168, 460 186 C 640 206, 800 160, 980 166 C 1100 170, 1200 182, 1280 190 L1280 360 L0 360 Z" fill="url(#pp-c1)"/><path d="M0 236 C 200 204, 400 216, 580 228 C 760 240, 940 206, 1280 220 L1280 360 L0 360 Z" fill="url(#pp-c2)"/><path d="M0 268 C 240 242, 470 256, 700 260 C 920 264, 1080 244, 1280 250 L1280 360 L0 360 Z" fill="url(#pp-c3)"/><g fill="#7E9B87"><path d="M120 266 c-3 0 -9 -5 -9 -10 c0 -5 5 -7 9 -7 c4 0 9 2 9 7 c0 5 -6 10 -9 10 Z"/><rect x="119" y="264" width="2" height="9"/><path d="M142 264 c-3 0 -7 -4 -7 -8 c0 -4 4 -6 7 -6 c3 0 7 2 7 6 c0 4 -4 8 -7 8 Z"/><rect x="141" y="262" width="2" height="7"/><path d="M1100 250 c-3 0 -9 -5 -9 -10 c0 -5 5 -7 9 -7 c4 0 9 2 9 7 c0 5 -6 10 -9 10 Z"/><rect x="1099" y="248" width="2" height="9"/><path d="M1124 252 c-3 0 -7 -4 -7 -8 c0 -4 4 -6 7 -6 c3 0 7 2 7 6 c0 4 -4 8 -7 8 Z"/><rect x="1123" y="250" width="2" height="7"/></g><path d="M0 300 C 300 278, 560 294, 820 292 C 1020 290, 1160 280, 1280 284 L1280 360 L0 360 Z" fill="url(#pp-c4)" opacity="0.9"/><rect x="0" y="282" width="1280" height="78" fill="url(#pp-esbate)"/></svg><i class="sol"></i></div>
 <div class="wrap">
@@ -1853,6 +1853,7 @@ function populateAppLoginSelect(){
 function enterApp(){
   ultimaAtividade = Date.now();
   const person = staffById(idVista());
+  document.body.classList.remove("na-entrada");
   document.getElementById("appLoginGate").style.display = "none";
   document.getElementById("homeMenu").style.display = "grid";
   document.getElementById("logoutSmallBar").style.display = "";
@@ -1943,6 +1944,7 @@ function logoutApp(){
   nurseDraft = null;
   nurseEditing = false;
   document.body.classList.remove("em-seccao");
+  document.body.classList.add("na-entrada");
   document.getElementById("homeMenu").style.display = "none";
   document.getElementById("logoutSmallBar").style.display = "none";
   document.getElementById("weekNav").style.display = "none";
@@ -6574,6 +6576,30 @@ loadState().then(()=>{
   /* O botão de ajuda "?" sobe para cima da barra, senão tapa o separador "Conta" */
   html.nav-tel #helpFab{ bottom:calc(84px + env(safe-area-inset-bottom)); }
   html.nav-tel #helpPanel{ bottom:calc(142px + env(safe-area-inset-bottom)); }
+  /* ---- Ecrã de entrada simples (22/12/2026): marca, relógio, utilizador, PIN, frase e rodapé do lar ---- */
+  @media screen{
+    body.na-entrada :is(.eyebrow, .morada, #appLoginGate > h2){ display:none !important; }
+    /* rodapé do lar encostado ao fundo do ecrã */
+    body.na-entrada .wrap{ min-height:100vh; min-height:100dvh; box-sizing:border-box; display:flex; flex-direction:column; }
+    body.na-entrada #appLoginGate{ width:100%; box-sizing:border-box; }
+    body.na-entrada #appLoginGate > .parse-quote{ margin:22px auto 0; }
+    body.na-entrada .app-footer{ margin-top:auto; }
+    body.na-entrada #appLoginGate{ max-width:380px; padding:28px; margin:56px auto 40px; }
+    body.na-entrada #appLoginGate .field{ max-width:none !important; }
+    body.na-entrada #appLoginGate .field select, body.na-entrada #appLoginGate .field input{ width:100%; min-height:48px; box-sizing:border-box; }
+    body.na-entrada #appLoginBtn{ width:100%; min-height:50px; margin-top:20px !important; font-size:16px; }
+    body.na-entrada #appLoginError:empty{ display:none; }
+  }
+  @media screen and (max-width:680px){
+    body.na-entrada #paisagem{ height:300px; }
+    body.na-entrada #paisagem .sol{ top:102px; right:9%; width:48px; height:48px; }
+    body.na-entrada #relogio{ margin:20px 0 0; }
+    body.na-entrada #relogio .r-hora{ font-size:52px; }
+    body.na-entrada #appLoginGate{ margin:34px auto; padding:22px 20px; }
+    body.na-entrada .app-footer{ padding-bottom:34px; font-size:10.5px; }   /* deixa livre o botão «?» */
+    body.na-entrada .app-footer strong{ font-size:10.5px; }
+    body.na-entrada .app-footer span:last-child{ padding-right:72px; }
+  }
   /* ---- Ícones em círculo branco com halo dourado (como na Arte do Bem Cuidar) ---- */
   .home-card .icon{ width:56px; height:56px; border-radius:50%; font-size:26px; background:#fff;
     box-shadow:0 0 0 1px rgba(190,152,81,.45), 0 0 0 5px rgba(190,152,81,.08), 0 6px 14px rgba(30,77,61,.10); }
