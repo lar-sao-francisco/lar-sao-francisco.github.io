@@ -764,7 +764,7 @@ function tremer(el){
       <button id="nextMonth">Mês seguinte →</button>
     </div>
   </header>
-  <p class="note sans" style="margin-top:-2px;">Fraternidade da Ordem Franciscana Secular — Rua Carolina Ferreira Ribeiro, nº1 · 2410-095 Leiria</p>
+  <p class="note sans morada" style="margin-top:-2px;">Fraternidade da Ordem Franciscana Secular — Rua Carolina Ferreira Ribeiro, nº1 · 2410-095 Leiria</p>
   <div id="relogio" class="no-print" aria-hidden="true"><span class="r-data"></span><span class="r-hora"></span></div>
   <div id="globalErrorBanner" class="sans" style="display:none; background:var(--rest-bad); color:var(--danger); border:1px solid var(--danger); border-radius:10px; padding:10px 14px; margin-bottom:14px; font-size:13px; align-items:center; gap:12px; flex-wrap:wrap;">
     <span id="globalErrorText"></span>
@@ -786,6 +786,7 @@ function tremer(el){
   <div id="myStatsBar" class="sans" style="display:none; background:var(--glass); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-bottom:12px; font-size:13px;">
     <div style="font-weight:700; color:var(--sage-deep); margin-bottom:7px;">O teu mês — <span id="myStatsMonth"></span></div>
     <div id="myStatsContent" style="display:flex; gap:18px; flex-wrap:wrap;"></div>
+    <button type="button" id="myStatsMais" aria-expanded="false">Ver mais</button>
   </div>
   <!-- LOGIN GATE: single entry point -->
   <div id="appLoginGate" class="panel">
@@ -4028,7 +4029,9 @@ function renderEquipaDia(){
   const ehAmanha = iso === weekKey(addDays(hoje, 1));
   let nomeDia = dia.toLocaleDateString("pt-PT", {weekday:"long", day:"numeric", month:"long"});
   nomeDia = nomeDia.charAt(0).toUpperCase() + nomeDia.slice(1);
-  document.getElementById("eqdTitle").textContent = (ehHoje ? "Hoje · " : ehAmanha ? "Amanhã · " : "") + nomeDia;
+  // no telemóvel, "Hoje"/"Amanhã" chega (o relógio já mostra a data)
+  document.getElementById("eqdTitle").innerHTML = (ehHoje ? "Hoje" : ehAmanha ? "Amanhã" : "") +
+    ((ehHoje || ehAmanha) ? '<span class="eqd-longo"> · ' + esc(nomeDia) + '</span>' : esc(nomeDia));
   // tira da semana
   const strip = document.getElementById("eqdStrip");
   strip.innerHTML = "";
@@ -4253,6 +4256,12 @@ function renderMeuDinheiro(){
   document.querySelectorAll("#dinWrap [data-din]").forEach(r=> r.addEventListener("click", ()=>{ dinSel = +r.dataset.din; renderMeuDinheiro(); }));
 }
 
+// Início no telemóvel: o cartão do mês mostra 3 números; «Ver mais» abre o resto.
+document.getElementById("myStatsMais").addEventListener("click", (e)=>{
+  const aberto = document.getElementById("myStatsBar").classList.toggle("aberto");
+  e.target.textContent = aberto ? "Ver menos" : "Ver mais";
+  e.target.setAttribute("aria-expanded", aberto ? "true" : "false");
+});
 // ---------- RELÓGIO (entrada e início) ----------
 (function(){
   const box = document.getElementById("relogio"), dt = box.querySelector(".r-data"), hr = box.querySelector(".r-hora");
@@ -4936,7 +4945,7 @@ function renderMyStats(){
   }
   const apr = disp > 0 ? Math.round(feitas/disp*100) + "%" : "—";
   document.getElementById("myStatsMonth").textContent = monthStart.toLocaleDateString("pt-PT", {month:"long", year:"numeric"});
-  const mk = (v, lbl) => '<span><strong style="color:var(--sage-deep); font-size:15px;">' + v + '</strong> ' + lbl + '</span>';
+  const mk = (v, lbl) => '<span class="ms ' + (/^(feitas|turnos|estimativa)/.test(lbl) ? "ms-1" : "ms-2") + '"><strong style="color:var(--sage-deep); font-size:15px;">' + v + '</strong> ' + lbl + '</span>';
   let extra = "";
   // a estimativa de cada pessoa usa o €/h em vigor no mês que está a ver
   const minhaTaxa = contabRateFor(person, contabMonthKey());
@@ -6565,6 +6574,39 @@ loadState().then(()=>{
   /* O botão de ajuda "?" sobe para cima da barra, senão tapa o separador "Conta" */
   html.nav-tel #helpFab{ bottom:calc(84px + env(safe-area-inset-bottom)); }
   html.nav-tel #helpPanel{ bottom:calc(142px + env(safe-area-inset-bottom)); }
+  /* ---- Ícones em círculo branco com halo dourado (como na Arte do Bem Cuidar) ---- */
+  .home-card .icon{ width:56px; height:56px; border-radius:50%; font-size:26px; background:#fff;
+    box-shadow:0 0 0 1px rgba(190,152,81,.45), 0 0 0 5px rgba(190,152,81,.08), 0 6px 14px rgba(30,77,61,.10); }
+  .home-menu .home-card{ background:linear-gradient(180deg, #fff, #F7F5EF); border-color:#EFEBE2; }
+  .home-menu .home-card:hover{ border-color:rgba(190,152,81,.6); }
+  #navTel button:not(.centro) .ni{ display:grid; place-items:center; width:34px; height:34px; border-radius:50%; font-size:18px; line-height:1; background:#fff; filter:none; opacity:1;
+    box-shadow:0 0 0 1px rgba(190,152,81,.38), 0 2px 6px rgba(30,77,61,.08); }
+  #navTel button:not(.centro).on .ni{ box-shadow:0 0 0 1.5px rgba(190,152,81,.85), 0 0 0 4px rgba(190,152,81,.14), 0 3px 8px rgba(30,77,61,.12); }
+  html.nav-tel body{ padding-bottom:calc(90px + env(safe-area-inset-bottom)); }
+  html.nav-tel #helpFab{ bottom:calc(94px + env(safe-area-inset-bottom)); }
+  html.nav-tel #helpPanel{ bottom:calc(152px + env(safe-area-inset-bottom)); }
+  html.nav-tel #navTelToast.visivel{ bottom:calc(98px + env(safe-area-inset-bottom)); }
+  #navTel button.centro .ni{ margin-top:-12px; box-shadow:0 0 0 2px rgba(190,152,81,.55), 0 6px 16px rgba(6,122,79,.28); }
+  /* ---- Início simplificado, só no telemóvel (22/12/2026) ----
+     Esconde o que é repetido: morada e rodapé, mês, vistas/sair/PIN (estão em «Conta»)
+     e os cartões das secções (estão na barra de baixo ou em «Conta»). */
+  #myStatsMais{ display:none; }
+  @media (max-width:680px){
+    html.nav-tel body:not(.em-seccao) :is(.eyebrow, .morada, #weekNav, #vistaToggle, #gestorBadge, #nurseBadge, .home-menu > .home-card, .home-menu > .parse-quote, .app-footer, #logoutSmallBar > div:first-child, #helpFab, .eqd-eyebrow, .eqd-longo){ display:none !important; }
+    html.nav-tel body:not(.em-seccao) header{ margin-bottom:0; }
+    html.nav-tel body:not(.em-seccao) #paisagem{ height:270px; }
+    html.nav-tel body:not(.em-seccao) #paisagem .sol{ top:102px; right:9%; width:48px; height:48px; }
+    html.nav-tel body:not(.em-seccao) #relogio{ margin:20px 0 26px; }
+    html.nav-tel body:not(.em-seccao) #relogio .r-hora{ font-size:52px; }
+    html.nav-tel body:not(.em-seccao) #myStatsBar{ border-radius:18px !important; padding:16px !important; }
+    html.nav-tel body:not(.em-seccao) #myStatsContent{ display:grid !important; grid-template-columns:repeat(3,auto); justify-content:space-between; gap:14px 10px !important; margin-top:12px; }
+    html.nav-tel body:not(.em-seccao) #myStatsContent .ms{ display:flex; flex-direction:column; gap:2px; font-size:12px; color:var(--ink-soft); }
+    html.nav-tel body:not(.em-seccao) #myStatsContent .ms strong{ font-size:22px !important; font-family:"Space Grotesk",sans-serif; }
+    html.nav-tel body:not(.em-seccao) #myStatsBar:not(.aberto) :is(.ms-2, #myRateBox){ display:none !important; }
+    html.nav-tel body:not(.em-seccao) #myStatsContent .ms-1{ order:-1; }
+    html.nav-tel body:not(.em-seccao) #myStatsMais{ display:block; width:100%; min-height:44px; margin:8px 0 -10px; border:0; background:none; color:var(--sage-deep); font:600 13px "Plus Jakarta Sans",sans-serif; cursor:pointer; }
+    html.nav-tel body:not(.em-seccao) .home-menu{ margin:14px 0; }
+  }
   html.nav-tel #navTelPtr{
     display:flex; position:fixed; top:0; left:50%; z-index:950; transform:translate(-50%,-60px);
     background:#fff; border:1px solid var(--line); border-radius:999px; padding:8px 14px;
@@ -6718,6 +6760,7 @@ loadState().then(()=>{
       if(atual !== "enfermeiro") linhas.push(`<button type="button" data-nla="vista" data-v="enfermeiro">🩺 Mudar para vista enfermeiro</button>`);
       if(atual !== "contabilidade" && authNurseId === OWNER_ID && idContabilista()) linhas.push(`<button type="button" data-nla="vista" data-v="contabilidade">📊 Mudar para vista contabilidade</button>`);
     }
+    linhas.push(`<button type="button" data-nla="ajuda">❓ Ajuda</button>`);
     linhas.push(`<button type="button" data-nla="pin">🔑 Mudar o meu PIN</button>`);
     linhas.push(`<button type="button" data-nla="sair" class="perigo">🚪 Terminar sessão</button>`);
     linhas.push(`<button type="button" data-nla="fechar" class="fechar">Fechar</button>`);
@@ -6733,6 +6776,7 @@ loadState().then(()=>{
     if(a === "sec"){ irPara(b.dataset.sec); return; }
     if(a === "vista"){ mudarVista(b.dataset.v); return; }
     if(a === "sair"){ logoutApp(); return; }
+    if(a === "ajuda"){ setTimeout(()=> document.getElementById("helpFab").click(), 0); return; }
     if(a === "pin"){
       if(secaoAtual()) showSection(null);
       const f = document.getElementById("changePinForm");
