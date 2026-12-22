@@ -754,12 +754,7 @@ function tremer(el){
 <div class="wrap">
   <header>
     <div class="brand">
-      <div class="brand-mark">
-        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 3C12 3 6 6 6 11C6 15.5 9 18.5 12 21C15 18.5 18 15.5 18 11C18 6 12 3 12 3Z" fill="white" fill-opacity="0.92"/>
-          <path d="M12 8V15M8.5 11.5H15.5" stroke="#067A4F" stroke-width="1.6" stroke-linecap="round"/>
-        </svg>
-      </div>
+      <div class="brand-mark"><img src="logo-lar.png" width="256" height="256" alt="Lar de São Francisco"></div>
       <div>
         <p class="eyebrow sans">Lar de São Francisco · Leiria</p>
         <h1 id="titulo">Horário de Enfermagem</h1>
@@ -6604,6 +6599,17 @@ loadState().then(()=>{
   /* O botão de ajuda "?" sobe para cima da barra, senão tapa o separador "Conta" */
   html.nav-tel #helpFab{ bottom:calc(84px + env(safe-area-inset-bottom)); }
   html.nav-tel #helpPanel{ bottom:calc(142px + env(safe-area-inset-bottom)); }
+  /* ---- Logótipo do lar (22/12/2026): círculo claro com halo dourado ---- */
+  .brand-mark{ width:60px; height:60px; border-radius:50%; background:#FDFAF6; animation:none; overflow:visible;
+    box-shadow:0 0 0 1px rgba(190,152,81,.45), 0 0 0 5px rgba(190,152,81,.08), 0 6px 14px rgba(30,77,61,.10); }
+  .brand-mark img{ width:100%; height:100%; border-radius:50%; display:block; }
+  @media (max-width:680px){ .brand-mark{ width:50px; height:50px; } }
+  @media print{ .brand-mark{ box-shadow:none; background:none; } }
+  @media screen{
+    body.na-entrada header{ justify-content:center; margin:0; }
+    body.na-entrada .brand{ flex-direction:column; gap:16px; text-align:center; }
+    body.na-entrada .brand-mark{ width:128px; height:128px; }
+  }
   /* ---- Ecrã de entrada simples (22/12/2026): marca, relógio, utilizador, PIN, frase e rodapé do lar ---- */
   @media screen{
     body.na-entrada :is(.eyebrow, .morada, #appLoginGate > h2){ display:none !important; }
@@ -6612,16 +6618,16 @@ loadState().then(()=>{
     body.na-entrada #appLoginGate{ width:100%; box-sizing:border-box; }
     body.na-entrada #appLoginGate > .parse-quote{ margin:22px auto 0; }
     body.na-entrada .app-footer{ margin-top:auto; }
-    body.na-entrada #appLoginGate{ max-width:380px; padding:28px; margin:56px auto 40px; }
+    body.na-entrada #appLoginGate{ max-width:380px; padding:28px; margin:26px auto 40px; }
     body.na-entrada #appLoginGate .field{ max-width:none !important; }
     body.na-entrada #appLoginGate .field select, body.na-entrada #appLoginGate .field input{ width:100%; min-height:48px; box-sizing:border-box; }
     body.na-entrada #appLoginBtn{ width:100%; min-height:50px; margin-top:20px !important; font-size:16px; }
     body.na-entrada #appLoginError:empty{ display:none; }
   }
   @media screen and (max-width:680px){
-    body.na-entrada #paisagem{ height:300px; }
+    body.na-entrada #paisagem{ height:340px; }
     body.na-entrada #paisagem .sol{ top:78px; right:12%; width:48px; height:48px; }
-    body.na-entrada #appLoginGate{ margin:84px auto 34px; padding:22px 20px; }
+    body.na-entrada #appLoginGate{ margin:22px auto 34px; padding:22px 20px; }
     body.na-entrada .app-footer{ padding-bottom:34px; font-size:10.5px; }   /* deixa livre o botão «?» */
     body.na-entrada .app-footer strong{ font-size:10.5px; }
     body.na-entrada .app-footer span:last-child{ padding-right:72px; }
