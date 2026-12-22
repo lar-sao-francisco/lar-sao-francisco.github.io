@@ -776,7 +776,7 @@ function tremer(el){
     🔓 <span id="gestorBadgeName"></span> — acesso de gestão ativo — <span id="gestorLogoutLink" style="text-decoration:underline; cursor:pointer;">sair</span>
   </div>
   <div id="vistaToggle" class="sans vista-toggle" style="display:none;" role="group" aria-label="Vista">
-    <button type="button" data-vista="gestor">Vista gestor</button><button type="button" data-vista="enfermeiro">Vista enfermeiro</button><button type="button" data-vista="contabilidade" style="display:none;">Vista contabilidade</button>
+    <button type="button" data-vista="gestor"><span class="v-l">Vista </span><span class="v-n">gestor</span></button><button type="button" data-vista="enfermeiro"><span class="v-l">Vista </span><span class="v-n">enfermeiro</span></button><button type="button" data-vista="contabilidade" style="display:none;"><span class="v-l">Vista </span><span class="v-n">contabilidade</span></button>
   </div>
   <div id="nurseBadge" class="sans" style="display:none; font-size:12.5px; color:var(--sage-deep); margin-bottom:6px;">
     👤 <span id="nurseBadgeName"></span> — <span id="nurseBadgeLogoutLink" style="text-decoration:underline; cursor:pointer;">sair</span>
@@ -1886,6 +1886,12 @@ function enterApp(){
   renderEquipaDia();
   updateMonthLabel();
   ensureMonthlyBackup();
+  marcarInicio();
+}
+// Início sem «O teu mês» nem «Equipa do dia» (ex.: vista contabilidade): mostrar os cartões.
+function marcarInicio(){
+  const some = id => document.getElementById(id).style.display !== "none";
+  document.body.classList.toggle("inicio-cartoes", !some("myStatsBar") && !some("equipaDiaCard"));
 }
 // Quem marca disponibilidades E vê as da equipa (na prática, o Luís em vista gestor) tem um só
 // cartão "Disponibilidades", com dois separadores dentro: Marcar disponibilidades / Da equipa.
@@ -2031,6 +2037,8 @@ function showSection(name){
   if(name === "ponto" && !podeImportarPonto()){ return; }
   document.getElementById("homeMenu").style.display = name ? "none" : "grid";
   document.body.classList.toggle("em-seccao", !!name);
+  document.body.classList.toggle("sec-ponto", name === "ponto");
+  marcarInicio();
   document.getElementById("logoutSmallBar").style.display = name ? "none" : "";
   if(name){ document.getElementById("myStatsBar").style.display = "none"; } else { renderMyStats(); renderEquipaDia(); }
   ["horario","disponibilidade","config","relatorios","dispequipa","minhaest","ponto"].forEach(n=>{
@@ -2996,7 +3004,7 @@ function renderContabilidadeAccountant(){
   const finalInpCss = "width:82px; padding:5px 6px; border:1.5px solid var(--sage-deep); border-radius:6px; font-family:sans-serif; font-size:12.5px; font-weight:700;";
   const narrowTdCss = "padding:6px 6px;";
   const table = document.createElement("table");
-  table.className = "excel sans";
+  table.className = "excel sans ctb-acc";
   table.style.width = "100%";
   table.innerHTML = '<thead><tr><th class="name-col">Pessoa</th><th>€/h útil</th><th>€/h f.s.</th>' +
     '<th style="' + narrowTdCss + '">H semana</th><th style="' + narrowTdCss + '">H fim de semana</th>' +
@@ -3188,6 +3196,9 @@ function renderContabilidadeAccountant(){
     '<td style="font-weight:700;">' + totFinal.toFixed(2).replace(".", ",") + ' €</td><td></td></tr>';
   table.appendChild(tfoot);
   contabFinalTotalTd = tfoot.rows[0].cells[8];
+  // no telemóvel cada linha é um cartão: o nome da coluna passa para dentro da célula
+  const rotulos = ["", "€/h útil", "€/h fim de semana", "Semana", "Fim de semana", "Total", "Estimativa ponto (€)", "Estimativa app", "Salário a pagar (€)", ""];
+  table.querySelectorAll("tbody tr, tfoot tr").forEach(tr=> Array.from(tr.cells).forEach((c, i)=>{ if(rotulos[i]) c.dataset.l = rotulos[i]; }));
   wrap.appendChild(table);
   const bulkBar = document.createElement("div");
   bulkBar.className = "exc-row sans no-print";
@@ -4260,6 +4271,16 @@ function renderMeuDinheiro(){
   document.querySelectorAll("#dinWrap [data-din]").forEach(r=> r.addEventListener("click", ()=>{ dinSel = +r.dataset.din; renderMeuDinheiro(); }));
 }
 
+// Telemóvel: explicações longas numa linha (tocar abre) e botões de impressão recolhidos.
+document.querySelectorAll(".section p.note").forEach(n=>{
+  if(!n.id && n.textContent.trim().length > 110){ n.classList.add("expl"); n.addEventListener("click", ()=> n.classList.toggle("aberta")); }
+});
+document.querySelectorAll(".section > .toolbar").forEach(tb=>{
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "tb-abrir no-print"; b.textContent = "🖨️ Imprimir e opções"; b.setAttribute("aria-expanded", "false");
+  b.addEventListener("click", ()=>{ const on = tb.classList.toggle("aberta"); b.setAttribute("aria-expanded", on ? "true" : "false"); if(on) tb.scrollIntoView({ behavior:"smooth", block:"center" }); });
+  tb.before(b);
+});
 // Início no telemóvel: o cartão do mês mostra 3 números; «Ver mais» abre o resto.
 document.getElementById("myStatsMais").addEventListener("click", (e)=>{
   const aberto = document.getElementById("myStatsBar").classList.toggle("aberto");
@@ -6614,12 +6635,73 @@ loadState().then(()=>{
   html.nav-tel #navTelToast.visivel{ bottom:calc(98px + env(safe-area-inset-bottom)); }
   #navTel button.centro .ni{ margin-top:-12px; box-shadow:0 0 0 2px rgba(190,152,81,.55), 0 6px 16px rgba(6,122,79,.28); }
   /* ---- Início simplificado, só no telemóvel (22/12/2026) ----
-     Esconde o que é repetido: morada e rodapé, mês, vistas/sair/PIN (estão em «Conta»)
-     e os cartões das secções (estão na barra de baixo ou em «Conta»). */
-  #myStatsMais{ display:none; }
+     Esconde o que é repetido: morada e rodapé, mês, sair/PIN (estão em «Conta») e os cartões
+     das secções (estão na barra). Quem não tem números nem equipa do dia (ex.: contabilidade)
+     vê os cartões, senão o início ficava vazio. */
+  #myStatsMais, .tb-abrir{ display:none; }
   @media (max-width:680px){
-    html.nav-tel body:not(.em-seccao) :is(.eyebrow, .morada, #weekNav, #vistaToggle, #gestorBadge, #nurseBadge, .home-menu > .home-card, .home-menu > .parse-quote, .app-footer, #logoutSmallBar > div:first-child, #helpFab, .eqd-eyebrow, .eqd-longo){ display:none !important; }
+    html.nav-tel body:not(.em-seccao) :is(.eyebrow, .morada, #weekNav, #gestorBadge, #nurseBadge, .home-menu > .parse-quote, .app-footer, #logoutSmallBar > div:first-child, #helpFab, .eqd-eyebrow, .eqd-longo){ display:none !important; }
+    html.nav-tel body:not(.em-seccao):not(.inicio-cartoes) .home-menu > .home-card{ display:none !important; }
+    html.nav-tel body.inicio-cartoes .home-menu{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+    html.nav-tel body.inicio-cartoes .home-card{ display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:20px 10px; min-height:128px; }
+    html.nav-tel body.inicio-cartoes .home-card[style*="none"]{ display:none; }
+    html.nav-tel body.inicio-cartoes .home-card .icon{ width:56px; height:56px; font-size:26px; margin-bottom:12px; }
+    html.nav-tel body.inicio-cartoes .home-card h3{ font-size:14px; margin:0; }
+    html.nav-tel body.inicio-cartoes #reportCard{ order:-1; }
     html.nav-tel body:not(.em-seccao) header{ margin-bottom:0; }
+    /* vistas numa só linha, em todas as páginas */
+    html.nav-tel #vistaToggle{ width:100%; box-sizing:border-box; background:rgba(255,255,255,.62); margin:0 0 14px; }
+    html.nav-tel #vistaToggle button{ flex:1 1 auto; min-height:40px; padding:6px 8px; font-size:13px; }
+    html.nav-tel #vistaToggle .v-l{ display:none; }
+    html.nav-tel #vistaToggle .v-n{ display:inline-block; }
+    html.nav-tel #vistaToggle .v-n::first-letter{ text-transform:uppercase; }
+    html.nav-tel body.em-seccao #vistaToggle{ background:rgba(14,166,107,.10); }
+
+    /* ---- Páginas interiores: cabeçalho numa linha, sem repetições ---- */
+    html.nav-tel body.em-seccao :is(.brand, .morada, #gestorBadge, #nurseBadge, .back-link[data-back], .app-footer, #helpFab){ display:none !important; }
+    html.nav-tel body.em-seccao .wrap{ padding-top:12px; }
+    html.nav-tel body.em-seccao header{ margin-bottom:10px; }
+    html.nav-tel body.sec-ponto #weekNav{ display:none !important; }
+    html.nav-tel .week-nav button{ font-size:0; width:46px; min-width:46px; padding:0; }
+    html.nav-tel .week-nav button::before{ font-size:24px; line-height:1; color:var(--sage-deep); }
+    html.nav-tel #prevMonth::before{ content:"‹"; } html.nav-tel #nextMonth::before{ content:"›"; }
+    html.nav-tel .week-label{ text-transform:none; font-size:17px; }
+    html.nav-tel .week-label::first-letter{ text-transform:uppercase; }
+    html.nav-tel .calendar, html.nav-tel .calendar-head{ grid-template-columns:repeat(7, minmax(0,1fr)); }
+    html.nav-tel .day-cell-cal, html.nav-tel .cal-chip{ min-width:0; box-sizing:border-box; }
+    html.nav-tel #section-disponibilidade .day-cell-cal .sans{ max-width:100%; min-width:0; box-sizing:border-box; padding-left:4px !important; padding-right:4px !important; }
+    /* explicações longas: uma linha; tocar abre */
+    html.nav-tel .note.expl{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; overflow:hidden; position:relative; padding-right:52px; cursor:pointer; }
+    html.nav-tel .note.expl::after{ content:"mais"; position:absolute; right:0; top:0; font-weight:700; color:var(--sage-deep); }
+    html.nav-tel .note.expl.aberta{ display:block; padding-right:0; padding-bottom:22px; } html.nav-tel .note.expl.aberta::after{ content:"menos"; top:auto; bottom:0; }
+    /* impressão e opções fechadas até se pedir */
+    html.nav-tel .tb-abrir{ display:block; width:100%; min-height:44px; margin:12px 0 0; border:0; background:none; color:var(--sage-deep); font:600 14px "Plus Jakarta Sans",sans-serif; cursor:pointer; }
+    html.nav-tel .section > .toolbar:not(.aberta){ display:none; }
+    html.nav-tel .section:not([style*="none"]){ display:flex; flex-direction:column; } html.nav-tel .section > *{ min-width:0; }
+    html.nav-tel .section > .tb-abrir{ order:2; } html.nav-tel .section > .toolbar{ order:3; margin:6px 0 0; }
+
+    /* ---- Contabilidade: um cartão por pessoa em vez da tabela de 10 colunas ---- */
+    html.nav-tel #contabPanel > .exc-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px !important; }
+    html.nav-tel #contabPanel > .exc-row > .blk-label:not(#contabPeriodHint){ display:none; }
+    html.nav-tel #contabPanel > .exc-row > input{ width:100%; min-width:0; box-sizing:border-box; min-height:44px; }
+    html.nav-tel #contabPanel > .exc-row > button{ min-height:44px; width:100%; }
+    html.nav-tel #contabPeriodHint{ grid-column:1/-1; order:9; }
+    html.nav-tel #contabTableWrap:has(.ctb-acc){ max-height:none; overflow:visible; border:0; background:none; box-shadow:none; }
+    html.nav-tel table.ctb-acc, html.nav-tel table.ctb-acc :is(tbody, tfoot){ display:block; border:0; }
+    html.nav-tel table.ctb-acc thead{ display:none; }
+    html.nav-tel table.ctb-acc tr{ display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:12px 8px; padding:14px; margin:0 0 12px; border:1px solid var(--line); border-radius:16px; background:#fff !important; }
+    html.nav-tel table.ctb-acc tr.contab-row-complete{ background:#EFF4F1 !important; }
+    html.nav-tel table.ctb-acc td{ display:block; position:static !important; border:0 !important; padding:0 !important; min-width:0 !important; max-width:none !important; text-align:left !important; background:none !important; font-size:15px; font-weight:600; grid-column:span 2; }
+    html.nav-tel table.ctb-acc td[data-l]::before{ content:attr(data-l); display:block; font-size:11.5px; font-weight:500; color:var(--ink-soft); margin-bottom:4px; }
+    html.nav-tel table.ctb-acc td:is(:nth-child(2), :nth-child(3), :nth-child(7), :nth-child(8)){ grid-column:span 3; }
+    html.nav-tel table.ctb-acc td.name-col{ grid-column:1 / span 4; order:-2; font-size:16px; font-weight:700; align-self:center; }
+    html.nav-tel table.ctb-acc td:nth-child(10){ grid-column:5 / span 2; order:-1; text-align:right !important; }
+    html.nav-tel table.ctb-acc td:nth-child(9){ grid-column:1/-1; }
+    html.nav-tel table.ctb-acc td input{ width:100% !important; box-sizing:border-box; min-height:44px; }
+    html.nav-tel table.ctb-acc .contab-icon-btn{ min-width:42px; min-height:42px; }
+    html.nav-tel table.ctb-acc td > div{ max-width:none !important; }
+    html.nav-tel table.ctb-acc tfoot td:is(:nth-child(2), :nth-child(3), :nth-child(10)){ display:none; }
+    html.nav-tel table.ctb-acc tfoot td.name-col{ grid-column:1/-1; }
     html.nav-tel body:not(.em-seccao):not(.na-entrada) #paisagem{ height:220px; }
     html.nav-tel body:not(.em-seccao):not(.na-entrada) #paisagem .sol{ top:66px; right:9%; width:42px; height:42px; }
     html.nav-tel body:not(.em-seccao) #relogio{ margin:12px 0 34px; }
@@ -6779,12 +6861,6 @@ loadState().then(()=>{
       extra.forEach(s => linhas.push(`<button type="button" data-nla="sec" data-sec="${s}">${INFO[s].icon} ${INFO[s].longo}</button>`));
     }
     linhas.push(`<div class="nl-t">Conta</div>`);
-    if(typeof podeAlternarVista === "function" && podeAlternarVista()){
-      const atual = vistaAtual();
-      if(atual !== "gestor") linhas.push(`<button type="button" data-nla="vista" data-v="gestor">🔓 Mudar para vista gestor</button>`);
-      if(atual !== "enfermeiro") linhas.push(`<button type="button" data-nla="vista" data-v="enfermeiro">🩺 Mudar para vista enfermeiro</button>`);
-      if(atual !== "contabilidade" && authNurseId === OWNER_ID && idContabilista()) linhas.push(`<button type="button" data-nla="vista" data-v="contabilidade">📊 Mudar para vista contabilidade</button>`);
-    }
     linhas.push(`<button type="button" data-nla="ajuda">❓ Ajuda</button>`);
     linhas.push(`<button type="button" data-nla="pin">🔑 Mudar o meu PIN</button>`);
     linhas.push(`<button type="button" data-nla="sair" class="perigo">🚪 Terminar sessão</button>`);
