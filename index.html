@@ -1759,12 +1759,14 @@ function shiftHours(code){
   return st.blocks.reduce((sum,[s,e])=> sum + (e-s), 0);
 }
 // Regra especial: efetivos (a "fixa") contam 7h por turno de trabalho e 7h por dia de Férias. DC/DO contam 0h.
+// Exceção (23/12/2026): M1 e T1 contam as horas reais do turno (6h e 3h).
 function effectiveShiftHours(person, code){
   const st = shiftType(code);
   if(!st) return 0;
   if(person && person.tipo === "efetivo"){
     if(code === "Fe") return 7;
     if(st.isRest) return 0;
+    if(code === "M1" || code === "T1") return shiftHours(code);
     return 7;
   }
   if(st.isRest) return 0;
@@ -5306,7 +5308,7 @@ function renderLegend(){
 }
 function representativeHoursForCode(code){
   // Usa a mesma conta que a app usa de verdade: efetivo conta turno completo como
-  // 7h fixas (independentemente da janela do turno); recibos verdes contam as horas reais do turno.
+  // 7h fixas (menos M1 e T1, que contam 6h e 3h); recibos verdes contam as horas reais do turno.
   // Prioriza o padrão semanal (allowedWeekday) — é o que define o "dono" habitual do código.
   // O allowedWeekend fica só como fallback, porque muitas vezes é uma exceção (ex: efetivo
   // a fazer M1/T1 ao fim de semana) que não deve mudar a leitura do código na legenda.
