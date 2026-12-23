@@ -1722,6 +1722,10 @@ function principalWorkingOn(date){
   }
   return !isOff(principal, date);
 }
+function principalFazT1(date){
+  const principal = getPrincipal();
+  return !!principal && getPersonShiftForDate(principal.id, date) === "T1";
+}
 function getNeededForShift(date, code){
   // O MT1 é um turno partido — a mesma pessoa faz a manhã E a tarde, valendo por um M1 mais
   // um T1. Por isso nunca é distribuído pela equipa no preenchimento automático: somá-lo a um
@@ -1732,7 +1736,8 @@ function getNeededForShift(date, code){
     const isWed = dowIndex(date) === 2; // Quarta-feira
     if(code === "M1"){
       // Quarta: M1 é sempre precisa. Outros dias: só se a principal não estiver a trabalhar.
-      return isWed ? 1 : (principalWorkingOn(date) ? 0 : 1);
+      // Se nesse dia a principal fizer só T1 (17h-20h), a manhã fica sem ninguém: a M1 é precisa.
+      return isWed ? 1 : ((principalWorkingOn(date) && !principalFazT1(date)) ? 0 : 1);
     }
     if(code === "T1"){
       // Quarta sem a principal: reforça para 2 T1. Resto da semana: sempre 1.
@@ -5305,7 +5310,10 @@ function representativeHoursForCode(code){
   // Prioriza o padrão semanal (allowedWeekday) — é o que define o "dono" habitual do código.
   // O allowedWeekend fica só como fallback, porque muitas vezes é uma exceção (ex: efetivo
   // a fazer M1/T1 ao fim de semana) que não deve mudar a leitura do código na legenda.
-  let holder = state.staff.find(p=> p.allowedWeekday && p.allowedWeekday.includes(code));
+  // A principal (Cátia) também pode fazer M1/T1 à semana, mas quem define esses códigos
+  // continua a ser a equipa: por isso só conta se mais ninguém tiver o código.
+  const temNaSemana = p=> p.allowedWeekday && p.allowedWeekday.includes(code);
+  let holder = state.staff.find(p=> temNaSemana(p) && !p.principal) || state.staff.find(temNaSemana);
   if(!holder) holder = state.staff.find(p=> p.allowedWeekend && p.allowedWeekend.includes(code));
   return holder ? effectiveShiftHours(holder, code) : shiftHours(code);
 }
