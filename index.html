@@ -439,6 +439,10 @@
        em vez da grelha do mês. Mesmo motivo para ser por CSS e não por style.display. */
     body.print-horario-periodo #section-horario .grid-scroll:not(#horarioPrintRangeWrap){ display:none !important; }
     body.print-horario-periodo #horarioPrintRangeWrap{ display:block !important; }
+    /* O título da folha mostra as datas escolhidas, e não o mês aberto no ecrã. */
+    body.print-horario-periodo #monthLabel, body.print-horario-periodo .nao-periodo{ display:none !important; }
+    body.print-horario-periodo #periodoLabel{ display:block !important; text-transform:none; }
+    body.print-horario-periodo span.so-periodo{ display:inline !important; }
   }
 
   /* ---------- TELEMÓVEL ----------
@@ -763,6 +767,7 @@ function tremer(el){
     <div class="week-nav" id="weekNav" style="display:none;">
       <button id="prevMonth">← Mês anterior</button>
       <div class="week-label" id="monthLabel">—</div>
+      <div class="week-label so-periodo" id="periodoLabel"></div>
       <button id="nextMonth">Mês seguinte →</button>
     </div>
   </header>
@@ -887,7 +892,7 @@ function tremer(el){
       <span class="save-status" id="saveStatus"></span>
     </div>
     <div class="panel">
-      <h2>Escala do mês <span id="horarioUpdatedLabel" class="upd-label"></span></h2>
+      <h2><span class="nao-periodo">Escala do mês</span><span class="so-periodo">Escala do período</span> <span id="horarioUpdatedLabel" class="upd-label"></span></h2>
       <div id="ultimaAlteracaoBox" class="sans no-print" style="display:none;"></div>
       <div id="horarioFilterBar" class="sans" style="display:none; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 12px; padding:8px 12px; background:var(--weekend-bg); border-radius:10px; font-size:13px;">
         <span id="horarioFilterText"></span>
@@ -5819,6 +5824,11 @@ document.getElementById("printHorarioRangeBtn").addEventListener("click", ()=>{
     mesesDoPeriodo.push(mesDaData(d));
   }
   mostrarUltimaAtualizacao(mesesDoPeriodo);
+  const dd = d => String(d.getDate()).padStart(2,"0") + "/" + String(d.getMonth()+1).padStart(2,"0");
+  const mesmoAno = start.getFullYear() === end.getFullYear();
+  document.getElementById("periodoLabel").textContent =
+    +start === +end ? dd(start) + "/" + start.getFullYear()
+    : dd(start) + (mesmoAno ? "" : "/" + start.getFullYear()) + " a " + dd(end) + "/" + end.getFullYear();
   printWithBodyClass("print-horario-periodo");
   mostrarUltimaAtualizacao(mesDaData(state.monthStart)); // repõe a do mês visível
 });
@@ -6610,7 +6620,7 @@ loadState().then(()=>{
   .brand-mark img{ width:100%; height:100%; border-radius:50%; display:block; }
   @media (max-width:680px){ .brand-mark{ width:50px; height:50px; } }
   /* No papel: versão com traço mais forte e fundo branco, maior, em todas as folhas */
-  .brand-mark img.so-papel, .folha-cab{ display:none; }
+  .brand-mark img.so-papel, .folha-cab, .so-periodo{ display:none; }
   @media print{
     .brand-mark{ box-shadow:none; background:none; border-radius:0; width:104px; height:104px; }
     .brand-mark img{ border-radius:0; }
